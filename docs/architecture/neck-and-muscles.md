@@ -15,7 +15,7 @@
 - C1 and C2 sizes are guided by Neanderthal means.
 - C3-C7 follow Neanderthals in kind, not number: shorter, wider bodies and longer, flatter spines.
 - The default curve is 44 degrees. Published means are 40 for modern humans and 48 for Neanderthals.
-- The 15 degree lean is judgement.
+- The 35 degree forward lean is judgement by eye ([Decision 0008](decisions/0008-lean-the-neck-forward-by-default.md)). A lean of 15 matches the average living adult.
 
 Harbin itself gives two clues, both measured by eye. The foramen magnum is within about 2 degrees of level, and the condyles are about 57% of the way back from the brow.
 
@@ -52,3 +52,4 @@ Trapezius, splenius, semispinalis and sternocleidomastoid start on Harbin's nuch
 
 - [Decision 0003](decisions/0003-use-neanderthals-as-the-stand-in-for-the-neck.md)
 - [Decision 0004](decisions/0004-scale-chewing-muscles-to-face-width.md)
+- [Decision 0008](decisions/0008-lean-the-neck-forward-by-default.md)

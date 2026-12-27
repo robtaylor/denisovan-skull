@@ -14,6 +14,7 @@ What each source was used for. "Read" means the paper or its tables were read; "
 - Gómez-Olivencia A. et al. 2007. Metric and morphological study of the upper cervical spine from the Sima de los Huesos site. *J. Hum. Evol.* 53, 6-25. [doi:10.1016/j.jhevol.2006.12.006](https://doi.org/10.1016/j.jhevol.2006.12.006). C1 and C2 means, tables 6 and 12. Read.
 - Palancar C. et al. 2025. The Neanderthal cervical spine revisited. *J. Hum. Evol.* 205, 103704. [doi:10.1016/j.jhevol.2025.103704](https://doi.org/10.1016/j.jhevol.2025.103704). Neck curve and C3-C7 proportions. Read.
 - Rosenberg K. et al. 2006. Body size, body proportions, and encephalization in a Middle Pleistocene archaic human from northern China. *PNAS* 103, 3552-3556. [doi:10.1073/pnas.0508681103](https://doi.org/10.1073/pnas.0508681103). Jinniushan keeps one neck vertebra.
+- Craniovertebral angle in 122 healthy adults by photograph and Kinovea, 2024, [record](https://agris.fao.org/search/fr/records/6759a50d0ce2cede71c8a953): 48.8 +/- 6.8 degrees. Abstract.
 
 ## Muscles
 

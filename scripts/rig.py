@@ -95,7 +95,7 @@ def mesh_obj(name, parent, origin):
 
 SLIDERS = {  # name: (default, min, max, description)
     "head_pitch_deg": (0, -30, 30, "Head tilt from the level (Frankfurt) position; + is chin up"),
-    "neck_lean_deg": (15, -10, 60, "Overall forward lean of the neck; 0 is vertical"),
+    "neck_lean_deg": (35, -10, 60, "Overall forward lean of the neck; 0 is vertical"),
     "neck_curve_deg": (44, -10, 60, "Total C1-C7 lordosis; 0 is straight. Published means: modern 40, Neanderthal 48"),
     "neck_length": (1, .75, 1.3, "Neck length relative to the default"),
     "vertebra_size": (1, .85, 1.3, "Vertebra breadth and depth relative to default"),
@@ -248,7 +248,7 @@ for o in (*muscle_col.objects, *neck_col.objects):
     flesh[f"{o.name}/v"] = mus.world_verts(o.evaluated_get(dg))
     flesh[f"{o.name}/f"] = np.array([p.vertices[:] for p in o.data.polygons])
     flesh[f"{o.name}/w"] = np.array([sum(g.weight for g in x.groups) for x in o.data.vertices])
-np.savez(ROOT / "output/muscle_data.npz", tissue_high=TISSUE_HIGH, **flesh)
+np.savez(ROOT / "output/muscle_data.npz", tissue_high=TISSUE_HIGH, c7=c7m[:3, 3], **flesh)
 subprocess.run(["uv", "run", str(ROOT / "scripts/face.py")], check=True)
 
 # --- face ------------------------------------------------------------------------------

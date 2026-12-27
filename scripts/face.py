@@ -26,7 +26,7 @@ bone = dict(np.load(OUT / "rig_data.npz"))
 muscle = dict(np.load(OUT / "muscle_data.npz"))
 
 H = 1.25                                          # voxel size, mm
-LO, HI = np.array([-105., -150, -200]), np.array([105., 128, 104])
+LO, HI = np.array([-105., -150, -200]), np.array([105., 156, 104])
 DEPTH_HIGH = float(muscle["tissue_high"])         # tissue_depth slider value stored as a shape
 
 # Mean depth of living adults in mm (Hona & Stephan 2023, table 3) at an approximate
@@ -133,13 +133,14 @@ gx, gy = np.meshgrid(ax[0], ax[1], indexing="ij")
 plane = np.c_[gx.ravel(), gy.ravel()]
 neck_pts = neck_pts[np.argsort(neck_pts[:, 2])]
 neck = np.zeros(SHAPE, bool)
+C7_Y = float(muscle["c7"][1])                     # the throat runs down in front of the lowest neck vertebra
 ang = np.linspace(0, 2 * np.pi, 16)
 for k, z in enumerate(ax[2]):
     if z > -62:
         break
     p = neck_pts[slice(*np.searchsorted(neck_pts[:, 2], [z - 1.5, z + 1.5]))][:, :2]
     t = np.clip((-z - 62) / 60, 0, 1)
-    throat = np.c_[20 * np.cos(ang), -8 - 24 * t + 14 * np.sin(ang)]
+    throat = np.c_[20 * np.cos(ang), -8 + (C7_Y - 55) * t + 14 * np.sin(ang)]
     p = np.vstack([p, throat])
     q = p[ConvexHull(p).vertices]
     neck[:, :, k] = (Delaunay(q).find_simplex(plane) >= 0).reshape(gx.shape)
