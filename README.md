@@ -9,9 +9,11 @@ unclear. [sources/README.md](sources/README.md) says where to get the scans.
 
 ## Build
 
-You need [uv](https://docs.astral.sh/uv/) and [Blender](https://www.blender.org/) 5.3.
+You need [uv](https://docs.astral.sh/uv/) and [Blender](https://www.blender.org/) 5.3. Download the two scans
+first, as [sources/README.md](sources/README.md) explains.
 
 ```sh
+uv run scripts/fetch_sources.py <harbin zip> <penghu zip>    # unpack and check the scans
 uv run scripts/build.py                  # skull meshes, about 10 s
 blender -b --python-exit-code 1 -P scripts/rig.py    # muscles, face and rig, about 30 s
 blender -b output/denisovan_rig.blend --python-exit-code 1 -P scripts/test_rig.py

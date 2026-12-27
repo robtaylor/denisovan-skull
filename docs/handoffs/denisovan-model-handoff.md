@@ -1,4 +1,4 @@
-# Handoff — Denisovan model: sliders are done, source-data scripting is next
+# Handoff — Denisovan model: sliders are done, source-data scripting is under way
 
 **Created:** 2026-12-27
 **Working tree:** clean, apart from untracked `.tldr/` and `.tldrignore`, which a local tool makes. Leave them out of commits.
@@ -8,7 +8,7 @@
 
 **Goal of this session:** add shoulders, body fat, skin melanin and face hair to the rig.
 
-**Next session should pick up:** `scripts/fetch_sources.py`, step 1 of [the source-data plan](../plans/script-the-source-data.md).
+**Next session should pick up:** checking the midlines in the build, step 2 of [the source-data plan](../plans/script-the-source-data.md).
 
 **Verification command:**
 
@@ -35,7 +35,7 @@ The commit that adds this file also adds `scripts/fit_midlines.py` and the sourc
 
 ### 1. Script the source data (small)
 
-See [the plan](../plans/script-the-source-data.md). The project owner asked for this. The two original zips were in the owner's Downloads folder on 2026-12-27.
+See [the plan](../plans/script-the-source-data.md). The project owner asked for this. Step 1, `scripts/fetch_sources.py`, is done. The two original zips were in the owner's Downloads folder on 2026-12-27.
 
 ### 2. Choose a licence (small, needs the owner)
 
