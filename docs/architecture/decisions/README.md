@@ -43,6 +43,8 @@ Write all three in the same present tense and a reader can't tell *why we did it
 | [0003](0003-use-neanderthals-as-the-stand-in-for-the-neck.md) | Use Neanderthals as the stand-in for the neck | Accepted (2026-12-27) |
 | [0004](0004-scale-chewing-muscles-to-face-width.md) | Scale chewing muscles to face width | Accepted (2026-12-27) |
 | [0005](0005-keep-scans-and-derived-meshes-out-of-the-repo.md) | Keep scans and derived meshes out of the repo | Accepted (2026-12-27) |
+| [0006](0006-build-the-face-from-living-adults-tissue-depths.md) | Build the face from living adults tissue depths | Accepted (2026-12-27) |
+| [0007](0007-mark-guessed-parts-of-the-face-and-keep-it-neutral.md) | Mark guessed parts of the face and keep it neutral | Accepted (2026-12-27) |
 
 
 ## Adding a new decision

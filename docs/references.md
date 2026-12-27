@@ -24,8 +24,8 @@ What each source was used for. "Read" means the paper or its tables were read; "
 - Eng C. M. et al. 2013. *Am. J. Phys. Anthropol.* 151, 544-557. [doi:10.1002/ajpa.22296](https://doi.org/10.1002/ajpa.22296). *H. heidelbergensis* chewing muscles. Cited in Godinho et al.
 - W. W. Howells' cranial measurements, four-population subset in the R package [TestDimorph](https://github.com/bassam-abulnoor/TestDimorph). Bizygomatic breadth of 224 men: mean 133.5 mm, SD 4.8, maximum 149. Computed from the data.
 
-## Face (for the planned layer)
+## Face
 
-- Hona T. W. P. T. & Stephan C. N. 2023. Global facial soft tissue thicknesses for craniofacial identification (2023). *Int. J. Legal Med.* [doi:10.1007/s00414-023-03087-x](https://doi.org/10.1007/s00414-023-03087-x). Pooled tissue depths of living adults. Read.
-- Rynn et al. 2010 nose equations, as tested and revised by Bulut et al. 2019, *Legal Medicine*, [LJMU copy](https://researchonline.ljmu.ac.uk/id/eprint/11113/). Read.
+- Hona T. W. P. T. & Stephan C. N. 2023. Global facial soft tissue thicknesses for craniofacial identification (2023). *Int. J. Legal Med.* [doi:10.1007/s00414-023-03087-x](https://doi.org/10.1007/s00414-023-03087-x). Tissue depths at 25 landmarks, table 3. Read.
+- Rynn et al. 2010 nose equations, as tested and revised by Bulut et al. 2019, *Legal Medicine*, [LJMU copy](https://researchonline.ljmu.ac.uk/id/eprint/11113/). The nose tip uses the "Rynn's method" rows of table 5. Read.
 - Campbell R. M. et al. 2021. *PLOS ONE* 16, e0245760. [doi:10.1371/journal.pone.0245760](https://doi.org/10.1371/journal.pone.0245760). Argues that modern human mean depths don't transfer well to extinct hominins. Abstract.

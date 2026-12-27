@@ -46,7 +46,6 @@ Trapezius, splenius, semispinalis and sternocleidomastoid start on Harbin's nuch
 
 | Part | Gap | Tracking |
 |---|---|---|
-| Face | No fat, skin, nose, lips or ears yet | [Face plan](../plans/face.md) |
 | Neck muscle size | Not calibrated to scan data | None |
 
 ## Decisions behind this

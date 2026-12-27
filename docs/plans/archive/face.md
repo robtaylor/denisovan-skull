@@ -1,6 +1,6 @@
 # Plan — Face: skin, nose, lips and ears over the skull
 
-**Status:** Active.
+**Status:** Implemented (2026-12-27).
 
 ## Goal
 
@@ -8,23 +8,23 @@ A skin surface over the skull and muscles, with sliders for what bone can't tell
 
 ## Where things stand (2026-12-27)
 
-Tissue depths and nose equations are collected in [references](../references.md). Nothing is built.
+Built. See the [area doc](../../architecture/face.md).
 
 ## Workstreams
 
 ### WS1 — Skin from tissue depths
 
-**Status:** Next.
+**Status:** Shipped.
 
 **Exit criteria:**
 
-- Skin sits at the published mean depth at each landmark, within 1 mm.
+- Skin sits at the published mean depth at each landmark, within 1 mm. *Reached 1.5 mm.*
 - Skin never cuts into bone or muscle in the default pose.
 - One slider scales the depth.
 
 ### WS2 — Nose, lips, eyes and ears
 
-**Status:** Not started.
+**Status:** Shipped.
 
 **Exit criteria:**
 
@@ -34,5 +34,5 @@ Tissue depths and nose equations are collected in [references](../references.md)
 
 ## Phase exit criteria
 
-- [ ] Rig tests cover the skin.
-- [ ] Area doc written, with decisions for the choices made.
+- [x] Rig tests cover the skin.
+- [x] Area doc written, with decisions for the choices made.

@@ -1,9 +1,12 @@
 """Build output/denisovan_rig.blend:  blender -b --python-exit-code 1 -P scripts/rig.py
 
+Runs scripts/face.py (needs uv) on the finished muscles, then adds the skin it makes.
+
 Select the CONTROLS object, then Object Properties > Custom Properties for the sliders.
 Drivers use simple expressions only, so the file needs no auto-run permission.
 """
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -20,6 +23,7 @@ data = dict(np.load(ROOT / "output/rig_data.npz"))  # decompress once
 meta = json.loads(str(data["meta"]))
 FIT = meta["stretch_mm"]
 FIT_EXPR = f"a/{FIT:.6f}"
+TISSUE_HIGH = 1.6     # thickest skin, stored as a shape by scripts/face.py
 STRAIGHTEN_DEG = 30   # jaw opening at which the masseter "straighten" shape is exact
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -45,38 +49,38 @@ def empty(name, loc, parent=None, size=12):
     return o
 
 
-def new_mesh_obj(name, verts, faces, rgba, parent, collection=None):
+def new_mesh_obj(name, verts, faces, rgba, parent, collection=None, material=None):
     """rgba is one 0-1 sRGB colour per vertex."""
     me = bpy.data.meshes.new(name)
     me.from_pydata(verts.tolist(), [], faces.tolist())
     me.color_attributes.new("Col", "BYTE_COLOR", "POINT").data.foreach_set("color_srgb", rgba.astype(np.float32).ravel())
     me.shade_smooth()
-    me.materials.append(mat)
+    me.materials.append(material or mat)
     o = bpy.data.objects.new(name, me)
     (collection or sc.collection).objects.link(o)
     o.parent = parent
     return o
 
 
-def add_key(o, name, co, expr, **props):
+def add_key(o, name, co, expr, low=0, **props):
     """Shape key at coordinates co, driven by a slider expression."""
     if not o.data.shape_keys:
         o.shape_key_add(name="Basis")
     k = o.shape_key_add(name=name)
     k.data.foreach_set("co", co.astype(np.float32).ravel())
-    k.slider_max = 2
+    k.slider_min, k.slider_max = low, 2
     drive(k, "value", None, expr, **props)
 
 
-def hook(o, target, weights):
+def hook(o, target, weights, group="follow"):
     """Make vertices follow target by weight, without moving them now."""
-    vg = o.vertex_groups.new(name="follow")
+    vg = o.vertex_groups.new(name=group)
     for i in np.flatnonzero(weights > 0):
         vg.add([int(i)], float(weights[i]), "REPLACE")
     bpy.context.view_layer.update()
     dg = bpy.context.evaluated_depsgraph_get()
-    hk = o.modifiers.new("follow", "HOOK")
-    hk.object, hk.vertex_group, hk.falloff_type = target, "follow", "NONE"
+    hk = o.modifiers.new(group, "HOOK")
+    hk.object, hk.vertex_group, hk.falloff_type = target, group, "NONE"
     hk.matrix_inverse = target.evaluated_get(dg).matrix_world.inverted() @ o.evaluated_get(dg).matrix_world
 
 
@@ -102,6 +106,13 @@ SLIDERS = {  # name: (default, min, max, description)
     "temporalis_bulk": (1, mus.LOW, mus.HIGH, "Temporalis thickness; 1 is about living-human size, the default is scaled to Harbin"),
     "masseter_bulk": (1, mus.LOW, mus.HIGH, "Masseter thickness; 1 is about living-human size, the default is scaled to Harbin"),
     "neck_muscle_bulk": (1, mus.NECK_LOW, mus.NECK_HIGH, "Thickness of all neck muscles"),
+    "skin_opacity": (1, 0, 1, "0 hides the skin, eyes and ears"),
+    "show_evidence": (0, 0, 1, "1 colours the skin by support: green bone and tissue data, yellow weaker, red guess"),
+    "tissue_depth": (1, .7, TISSUE_HIGH, "Fat and skin thickness; 1 is the mean of living adults"),
+    "nose_size": (1, .7, 1.5, "Nose size; the default is predicted from the bone"),
+    "nose_width": (1, .7, 1.4, "Width across the nostrils; a guess"),
+    "lip_fullness": (1, 0, 2.5, "Lip thickness; a guess"),
+    "ear_size": (1, .7, 1.4, "Ear size; a guess"),
 }
 ctrl = empty("CONTROLS", (0, -170, 60), size=20)
 ctrl.empty_display_type = "SPHERE"
@@ -227,6 +238,75 @@ for side, sgn in SIDES:
         stats[f"{kind}_{side}"] = {"mid_area_cm2": round(mus.section_area(*sheet(1.0), mus.NT // 2) / 100, 1)}
 print("STATS", json.dumps(stats, indent=1))
 (ROOT / "output/muscle_report.json").write_text(json.dumps(stats, indent=1) + "\n")
+
+# muscles in the default pose, for scripts/face.py
+ctrl.update_tag()   # the calibrated bulk was set after the drivers were made
+bpy.context.view_layer.update()
+dg = bpy.context.evaluated_depsgraph_get()
+flesh = {}
+for o in (*muscle_col.objects, *neck_col.objects):
+    flesh[f"{o.name}/v"] = mus.world_verts(o.evaluated_get(dg))
+    flesh[f"{o.name}/f"] = np.array([p.vertices[:] for p in o.data.polygons])
+    flesh[f"{o.name}/w"] = np.array([sum(g.weight for g in x.groups) for x in o.data.vertices])
+np.savez(ROOT / "output/muscle_data.npz", tissue_high=TISSUE_HIGH, **flesh)
+subprocess.run(["uv", "run", str(ROOT / "scripts/face.py")], check=True)
+
+# --- face ------------------------------------------------------------------------------
+fd = dict(np.load(ROOT / "output/face_data.npz"))
+face_col = bpy.data.collections.new("Face")
+sc.collection.children.link(face_col)
+
+def skin_material(name, evidence):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    m.surface_render_method = "DITHERED"
+    nodes, links = m.node_tree.nodes, m.node_tree.links
+    surf = next(n for n in nodes if n.type == "BSDF_PRINCIPLED")
+    surf.inputs["Roughness"].default_value = .55 if evidence else .15
+    colour = nodes.new("ShaderNodeVertexColor")
+    colour.layer_name = "Col"
+    if evidence:
+        other, mix = nodes.new("ShaderNodeVertexColor"), nodes.new("ShaderNodeMix")
+        other.layer_name, mix.data_type = "Evidence", "RGBA"
+        rgba = [i for i in mix.inputs if i.type == "RGBA"]
+        links.new(colour.outputs["Color"], rgba[0])
+        links.new(other.outputs["Color"], rgba[1])
+        links.new(next(i for i in mix.outputs if i.type == "RGBA"), surf.inputs["Base Color"])
+        drive(mix.inputs[0], "default_value", None, "a", a="show_evidence")
+    else:
+        links.new(colour.outputs["Color"], surf.inputs["Base Color"])
+    drive(surf.inputs["Alpha"], "default_value", None, "a", a="skin_opacity")
+    return m
+
+def face_obj(name, v, f, rgb, parent, evidence=None):
+    o = new_mesh_obj(name, v, f, np.c_[rgb, np.ones(len(v))], parent, face_col, SKIN if evidence is not None else EYES)
+    if evidence is not None:
+        o.data.color_attributes.new("Evidence", "BYTE_COLOR", "POINT").data.foreach_set(
+            "color_srgb", np.c_[evidence, np.ones(len(v))].astype(np.float32).ravel())
+    return o
+
+SKIN, EYES = skin_material("skin", True), skin_material("eyes", False)
+rest = fd["v"] - O
+skin = face_obj("skin", rest, fd["f"], fd["clay"], skull, fd["evidence"])
+for name, span in (("tissue_depth", TISSUE_HIGH - 1), ("nose_size", 1), ("nose_width", 1), ("lip_fullness", 1)):
+    add_key(skin, name, rest + fd[name], f"(a-1)/{span:.6g}", low=-1, a=name)
+hook(skin, jaw, fd["jaw_w"], "jaw")
+hook(skin, chest, fd["neck_w"], "neck")
+th, ph = np.meshgrid(np.linspace(0, np.pi, 49), np.linspace(0, 2 * np.pi, 65)[:-1], indexing="ij")
+ball = np.stack([np.sin(th) * np.cos(ph), -np.cos(th), np.sin(th) * np.sin(ph)], -1).reshape(-1, 3)
+i = np.arange(49 * 64).reshape(49, 64)
+quads = np.stack([i[:-1], np.roll(i, -1, 1)[:-1], np.roll(i, -1, 1)[1:], i[1:]], -1).reshape(-1, 4)
+look = np.degrees(th).ravel()[:, None]
+iris = np.where(look < 11, .02, np.where(look < 28, (.22, .13, .07), (.86, .83, .79)))
+ear_clay, ear_guess = (np.tile(fd[k], (len(fd["ear_v"]), 1)) for k in ("ear_clay", "ear_evidence"))
+for side, sgn in SIDES:
+    face_obj(f"eye_{side}", ball * fd["eye_r"], quads, iris, skull).location = Vector(fd["eye"] * [sgn, 1, 1]) - Vector(S)
+    ear = face_obj(f"ear_{side}", fd["ear_v"] * [sgn, 1, 1], fd["ear_f"][:, ::sgn],
+                   ear_clay, skull, ear_guess)
+    ear.location = Vector(fd["ear_at"] * [sgn, 1, 1]) - Vector(S)
+    ear.rotation_euler = np.radians(-12), 0, np.radians(-24 * sgn)
+    for i in range(3):
+        drive(ear, "scale", i, "a", a="ear_size")
 
 read = empty("READOUT", (0, -170, 30), size=8)
 read["skull_to_C1_bend_deg"] = 0.0

@@ -70,6 +70,14 @@ class Bone:
         return n % 2 == 1
 
 
+def world_verts(e):
+    """World-space vertices of an evaluated mesh object."""
+    co = np.empty(len(e.data.vertices) * 3, np.float32)
+    e.data.vertices.foreach_get("co", co)
+    m = np.array(e.matrix_world)
+    return co.reshape(-1, 3) @ m[:3, :3].T + m[:3, 3]
+
+
 def through_arch(h):
     """True if the surfaces met start with the cheekbone arch, then the skull wall."""
     return len(h) > 2 and h[0] - h[1] < ARCH_THICK and h[0] > ARCH_OUT

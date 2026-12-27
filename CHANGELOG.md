@@ -11,4 +11,5 @@
 - Composite skull: Harbin cranium with a mirrored, refitted Penghu 1 mandible.
 - Schematic C1-C7 neck with Neanderthal-like proportions.
 - Chewing and neck muscles, with chewing muscles scaled to Harbin's face width.
+- Face with tissue depths from living adults, an evidence map, and sliders for the guessed parts.
 - Rig tests, area docs, decision records and references.

@@ -6,3 +6,4 @@ The current design, by area. Each area doc says what the code does today. The *w
 |---|---|---|
 | Skull | [skull](skull.md) | 0001, 0002, 0005 |
 | Neck, muscles and rig | [neck-and-muscles](neck-and-muscles.md) | 0003, 0004 |
+| Face | [face](face.md) | 0006, 0007 |

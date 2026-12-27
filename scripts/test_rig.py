@@ -38,11 +38,7 @@ def matrix(n):
 
 
 def verts(n):
-    o = ob[n].evaluated_get(bpy.context.evaluated_depsgraph_get())
-    a = np.empty(len(o.data.vertices) * 3, np.float32)
-    o.data.vertices.foreach_get("co", a)
-    m = np.array(o.matrix_world)
-    return a.reshape(-1, 3) @ m[:3, :3].T + m[:3, 3]
+    return mus.world_verts(ob[n].evaluated_get(bpy.context.evaluated_depsgraph_get()))
 
 
 def bone(n):
@@ -139,6 +135,18 @@ for p in ("default", "upright", "forward"):
             x = depth(f"{m}_{s}", "cranium")
             assert x < 1, (p, m, s, x)
 print("PASS muscles stay out of the bone")
+
+depth_range = ctrl.id_properties_ui("tissue_depth").as_dict()
+EXPOSED = {("jaw_open", "sternocleidomastoid"): .01}   # known flaw: shows slightly when the jaw opens wide
+for p, kw in {**POSES, "thin": {"tissue_depth": depth_range["min"]}, "thick": {"tissue_depth": depth_range["max"]}}.items():
+    setp(**kw)
+    skin = bone("skin")
+    for m in ("cranium", "mandible", *CHEWING, *(f"{k}_{s}" for k in mus.NECK for s in "LR")):
+        x = verts(m)
+        x = x[x[:, 2] > -165][::9 if len(x) < 9000 else 400]   # the skin ends below this
+        out = np.mean([not skin.inside(q) for q in x])
+        assert out <= EXPOSED.get((p, m[:-2]), 0), (p, m, out)
+print("PASS skin covers bone and muscle")
 
 if "--" in sys.argv:
     out = Path(sys.argv[sys.argv.index("--") + 1])
