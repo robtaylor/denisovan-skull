@@ -41,9 +41,9 @@ NARRATOR = "Narration", "An AI-generated voice: George, from ElevenLabs (elevenl
 
 CHAPTERS = [
     Chapter("One guess at a Denisovan", "The Harbin skull from China and the Penghu 1 jaw from Taiwan, joined. "
-            "The rest is modelled, and much of it is guesswork.",
+            "The rest is modelled. Much of it is guesswork, but guided by the best data we could find.",
             "This is one guess at a Denisovan. The skull joins two fossils: a cranium from Harbin, in China, and "
-            "a jaw found off Taiwan. The rest is modelled, and much of it is guesswork.",
+            "a jaw found off Taiwan. The rest is modelled. Much of it is guesswork, but guided by the best data we could find.",
             [Step(1.5), Step(5, {"turn": -30})]),
     Chapter("What is really fossil?", "Two people, one skull. The missing half of the jaw is a mirror image, "
             "and all the muscles and the neck are invented.",
