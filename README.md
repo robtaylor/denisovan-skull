@@ -102,7 +102,7 @@ Skin and hair colour are guesses everywhere.
 
 - **Keep your version:** use **File > Save As** and pick a folder outside `output`. Building again replaces the files in `output`.
 - **Make a picture:** set up the view, choose **View > Render Viewport Preview**, then **Image > Save As** in the window that opens.
-- **Make the video:** run `uv run scripts/video.py`. It shows the sliders at work and saves `output/denisovan_video.mp4`.
+- **Make the video:** run `uv run scripts/video.py`. It took about 15 minutes on an M4 Pro Mac. It shows the sliders at work and saves `output/denisovan_video.mp4`.
   `scripts/storyboard.py` holds its captions and movements, in plain text you can edit.
 - **Print the skull:** open the two `print_` files in your 3D printing program. They're life size.
 

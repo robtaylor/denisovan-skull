@@ -22,8 +22,9 @@ def setup(width_mm, pixels):
 
 
 def shoot(path, view, centre):
+    """Save a picture. view is a name from VIEWS, or the direction from the centre to the camera."""
     sc = bpy.context.scene
-    z = Vector(VIEWS[view]).normalized()
+    z = Vector(VIEWS[view] if isinstance(view, str) else view).normalized()
     sc.camera.matrix_world = Matrix.Translation(Vector(centre) + z * 1000) @ z.to_track_quat("Z", "Y").to_matrix().to_4x4()
     sc.render.filepath = str(path)
     bpy.ops.render.render(write_still=True)

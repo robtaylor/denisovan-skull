@@ -34,6 +34,10 @@ The front of temporalis follows Harbin's temporal line. Behind y = 10 mm the out
 
 Trapezius, splenius, semispinalis and sternocleidomastoid start on Harbin's nuchal ridge. Their lower ends are invented. Trapezius flares out to the [shoulders](shoulders.md), and sternocleidomastoid ends at the breastbone. Their thickness is judgement and isn't scaled to Harbin.
 
+## Video
+
+`scripts/video.py` makes `output/denisovan_video.mp4`, a captioned tour of the sliders. `scripts/storyboard.py` lists the chapters, captions and slider moves. `video.py` starts several copies of Blender on `scripts/video_frames.py` to render the frames with EEVEE, then adds the captions. Slider values that return to their default are read from the rig. `--sheet` makes a page of stills instead, to check a change quickly.
+
 ## Constraints
 
 - There's no collision handling. With the jaw wide open, masseter dips up to 1.8 mm into the mandible.

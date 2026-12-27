@@ -3,8 +3,9 @@
 A composite Denisovan skull, neck and soft tissue, built by scripts.
 
 - Rebuild: `uv run scripts/build.py && blender -b --python-exit-code 1 -P scripts/rig.py`
-- Test: `blender -b output/denisovan_rig.blend --python-exit-code 1 -P scripts/test_rig.py`
-- Look at renders after any geometry change. The tests don't catch things that look wrong.
+- Test: `blender -b output/denisovan_rig.blend --python-exit-code 1 -P scripts/test_rig.py` and `uv run scripts/fit_midlines.py`
+- Look at renders after any geometry change. The tests don't catch things that look wrong. `test_rig.py -- <folder>` writes views. They don't show skin or hair, so check those with `uv run scripts/video.py --sheet`.
+- Always pass `--python-exit-code 1` before `-P`. Without it Blender hides script failures.
 - Never commit scans, or meshes and renders made from them ([Decision 0005](docs/architecture/decisions/0005-keep-scans-and-derived-meshes-out-of-the-repo.md)).
 - Every published number needs an entry in `docs/references.md`. Say which numbers are judgement.
 - Invented anatomy must stay visibly different from fossil surface.
