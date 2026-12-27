@@ -1,0 +1,55 @@
+# Neck, muscles and rig
+
+*Reference: the current design as it stands in the code. The why lives in the linked decision records.*
+
+`scripts/rig.py` builds `output/denisovan_rig.blend` from `rig_data.npz`. The skull stays put and the neck moves under it.
+
+## Controls
+
+`CONTROLS` holds one custom property per unknown, listed in `SLIDERS` in `scripts/rig.py`. Drivers use simple expressions, so Blender doesn't ask for permission to run scripts. `READOUT` shows the bend between the foramen magnum and C1.
+
+## Neck
+
+`scripts/neck.py` makes C1-C7 as smooth schematic shapes. All of it is invented, with Neanderthals as the stand-in ([Decision 0003](decisions/0003-use-neanderthals-as-the-stand-in-for-the-neck.md)).
+
+- C1 and C2 sizes are guided by Neanderthal means.
+- C3-C7 follow Neanderthals in kind, not number: shorter, wider bodies and longer, flatter spines.
+- The default curve is 44 degrees. Published means are 40 for modern humans and 48 for Neanderthals.
+- The 15 degree lean is judgement.
+
+Harbin itself gives two clues, both measured by eye. The foramen magnum is within about 2 degrees of level, and the condyles are about 57% of the way back from the brow.
+
+## Chewing muscles
+
+`scripts/muscles.py` makes each muscle as a closed sheet of fibres. `rig.py` finds the slider value that gives the target area ([Decision 0004](decisions/0004-scale-chewing-muscles-to-face-width.md)). A slider value of 1 is about living-human size.
+
+| Muscle, per side | Living people | Default (x1.48) | Slider |
+|---|---|---|---|
+| Masseter | 5.2 +/- 1.1 cm2 | 7.7 cm2 | 1.69 |
+| Temporalis, at the top of the orbit | 4.0 +/- 1.1 cm2 | 5.9 cm2 | 1.33 |
+
+The front of temporalis follows Harbin's temporal line. Behind y = 10 mm the outline is an estimate, and the muscle inserts on the invented coronoid tip. Masseter starts on the cheekbone arch, and its lower outline is placed by eye. Lengths and areas are in `output/muscle_report.json`.
+
+## Neck muscles
+
+Trapezius, splenius, semispinalis and sternocleidomastoid start on Harbin's nuchal ridge. Their lower ends are invented, including the chest and shoulder points. Their thickness is judgement and isn't scaled to Harbin.
+
+## Constraints
+
+- There's no collision handling. With the jaw wide open, masseter dips up to 1.8 mm into the mandible.
+- Neighbouring vertebrae overlap slightly.
+- The model's muscle sections only roughly match the planes used in the scan studies.
+
+## Implementation status
+
+**Deferred:**
+
+| Part | Gap | Tracking |
+|---|---|---|
+| Face | No fat, skin, nose, lips or ears yet | [Face plan](../plans/face.md) |
+| Neck muscle size | Not calibrated to scan data | None |
+
+## Decisions behind this
+
+- [Decision 0003](decisions/0003-use-neanderthals-as-the-stand-in-for-the-neck.md)
+- [Decision 0004](decisions/0004-scale-chewing-muscles-to-face-width.md)

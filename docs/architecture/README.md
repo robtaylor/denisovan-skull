@@ -1,0 +1,8 @@
+# Architecture
+
+The current design, by area. Each area doc says what the code does today. The *why* is in the [decision records](decisions/README.md), and unbuilt work is in [plans](../plans/).
+
+| Area | Reference | Decisions behind it |
+|---|---|---|
+| Skull | [skull](skull.md) | 0001, 0002, 0005 |
+| Neck, muscles and rig | [neck-and-muscles](neck-and-muscles.md) | 0003, 0004 |

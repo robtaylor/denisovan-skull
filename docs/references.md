@@ -1,0 +1,31 @@
+# References
+
+What each source was used for. "Read" means the paper or its tables were read; "abstract" and
+"cited in" mean the claim is second-hand and should be checked before you rely on it.
+
+## Fossils
+
+- Ni X. et al. 2021. Massive cranium from Harbin in northeastern China establishes a new Middle Pleistocene human lineage. *The Innovation* 2, 100130. [doi:10.1016/j.xinn.2021.100130](https://doi.org/10.1016/j.xinn.2021.100130). Origin of the Harbin surface.
+- Chang C.-H. et al. 2015. The first archaic *Homo* from Taiwan. *Nature Communications* 6, 6037. [doi:10.1038/ncomms7037](https://doi.org/10.1038/ncomms7037). Penghu 1 measurements and the comparison samples, Supplementary Table 8. Read.
+- Tsutaya T. et al. 2025. A male Denisovan mandible from Pleistocene Taiwan. *Science* 388, 176-180. [doi:10.1126/science.ads3888](https://doi.org/10.1126/science.ads3888). Identifies Penghu 1 as Denisovan. Outside experts [cautioned](https://nhm.ac.uk/discover/news/2025/april/denisovan-jawbone-helps-reveal-appearance-ancient-human-species.html) that proteins alone don't settle it, and its DNA was too degraded to test.
+
+## Neck
+
+- Gómez-Olivencia A. et al. 2007. Metric and morphological study of the upper cervical spine from the Sima de los Huesos site. *J. Hum. Evol.* 53, 6-25. [doi:10.1016/j.jhevol.2006.12.006](https://doi.org/10.1016/j.jhevol.2006.12.006). C1 and C2 means, tables 6 and 12. Read.
+- Palancar C. et al. 2025. The Neanderthal cervical spine revisited. *J. Hum. Evol.* 205, 103704. [doi:10.1016/j.jhevol.2025.103704](https://doi.org/10.1016/j.jhevol.2025.103704). Neck curve and C3-C7 proportions. Read.
+- Rosenberg K. et al. 2006. Body size, body proportions, and encephalization in a Middle Pleistocene archaic human from northern China. *PNAS* 103, 3552-3556. [doi:10.1073/pnas.0508681103](https://doi.org/10.1073/pnas.0508681103). Jinniushan keeps one neck vertebra.
+
+## Muscles
+
+- Masseter by MRI in 747 adults, [PMC12880510](https://pmc.ncbi.nlm.nih.gov/articles/PMC12880510): 5.22 +/- 1.05 cm2 in men with 28-32 teeth. Read.
+- Chewing muscles by CT in 149 adults, [PMC10808244](https://pmc.ncbi.nlm.nih.gov/articles/PMC10808244): temporalis 4.03 +/- 1.11 cm2 in adults without sarcopenia. Read.
+- Godinho R. M. et al. 2018. The biting performance of *Homo sapiens* and *Homo heidelbergensis*. *J. Hum. Evol.* 118, 56-71. [doi:10.1016/j.jhevol.2018.02.010](https://doi.org/10.1016/j.jhevol.2018.02.010). Reviews the conflicting estimates below. Read.
+- O'Connor C. F. et al. 2005. *Am. J. Phys. Anthropol.* 127, 129-151. [doi:10.1002/ajpa.20025](https://doi.org/10.1002/ajpa.20025). Neanderthal chewing muscles. Cited in Godinho et al.
+- Eng C. M. et al. 2013. *Am. J. Phys. Anthropol.* 151, 544-557. [doi:10.1002/ajpa.22296](https://doi.org/10.1002/ajpa.22296). *H. heidelbergensis* chewing muscles. Cited in Godinho et al.
+- W. W. Howells' cranial measurements, four-population subset in the R package [TestDimorph](https://github.com/bassam-abulnoor/TestDimorph). Bizygomatic breadth of 224 men: mean 133.5 mm, SD 4.8, maximum 149. Computed from the data.
+
+## Face (for the planned layer)
+
+- Hona T. W. P. T. & Stephan C. N. 2023. Global facial soft tissue thicknesses for craniofacial identification (2023). *Int. J. Legal Med.* [doi:10.1007/s00414-023-03087-x](https://doi.org/10.1007/s00414-023-03087-x). Pooled tissue depths of living adults. Read.
+- Rynn et al. 2010 nose equations, as tested and revised by Bulut et al. 2019, *Legal Medicine*, [LJMU copy](https://researchonline.ljmu.ac.uk/id/eprint/11113/). Read.
+- Campbell R. M. et al. 2021. *PLOS ONE* 16, e0245760. [doi:10.1371/journal.pone.0245760](https://doi.org/10.1371/journal.pone.0245760). Argues that modern human mean depths don't transfer well to extinct hominins. Abstract.

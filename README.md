@@ -1,0 +1,37 @@
+# Denisovan skull: Harbin cranium + Penghu 1 mandible
+
+A 3D composite of the Harbin ("Dragon Man") cranium and the Penghu 1 mandible, with a posable
+neck and muscles in Blender. It combines two individuals and fills the gaps with stated guesses,
+so it isn't a reconstruction of one person.
+
+The scans and the finished model aren't included, because their redistribution rights are
+unclear. [sources/README.md](sources/README.md) says where to get the scans.
+
+## Build
+
+You need [uv](https://docs.astral.sh/uv/) and [Blender](https://www.blender.org/) 5.3.
+
+```sh
+uv run scripts/build.py                  # skull meshes, about 10 s
+blender -b --python-exit-code 1 -P scripts/rig.py             # output/denisovan_rig.blend
+blender -b output/denisovan_rig.blend --python-exit-code 1 -P scripts/test_rig.py
+```
+
+Open `output/denisovan_rig.blend`, select `CONTROLS`, and use the sliders in Object Properties >
+Custom Properties. Hover over a slider to see what it does.
+
+## Colours
+
+| Colour | Meaning |
+|---|---|
+| Bone | Fossil surface as scanned |
+| Blue | Mirror image of fossil surface |
+| Orange | Penghu 1 ramus, stretched to fit Harbin |
+| Light red | Invented bone and teeth, including the whole neck |
+| Dark red | Muscles, all invented |
+
+## Read more
+
+- [How each part works now](docs/architecture/README.md)
+- [Why it was done that way](docs/architecture/decisions/README.md)
+- [References, and what each one was used for](docs/references.md)

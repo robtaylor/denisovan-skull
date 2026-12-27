@@ -1,0 +1,14 @@
+# Fossil scans and anything derived from them (Decision 0005)
+/sources/*
+!/sources/README.md
+/output/
+*.stl
+*.ply
+*.glb
+*.blend*
+*.npz
+*.png
+
+__pycache__/
+.DS_Store
+.env

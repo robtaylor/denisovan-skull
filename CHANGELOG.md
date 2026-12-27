@@ -1,0 +1,14 @@
+# Changelog
+
+## [Unreleased]
+
+### What this means for you
+
+- You can rebuild a composite Denisovan skull from two public scans, pose it in Blender, and change every major guess with a slider.
+
+### Added
+
+- Composite skull: Harbin cranium with a mirrored, refitted Penghu 1 mandible.
+- Schematic C1-C7 neck with Neanderthal-like proportions.
+- Chewing and neck muscles, with chewing muscles scaled to Harbin's face width.
+- Rig tests, area docs, decision records and references.
