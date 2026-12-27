@@ -25,8 +25,11 @@ data = dict(np.load(ROOT / "output/rig_data.npz"))  # decompress once
 meta = json.loads(str(data["meta"]))
 FIT = meta["stretch_mm"]
 FIT_EXPR = f"a/{FIT:.6f}"
-LOOKS = {"short_fur": {"hair_pattern": 1, "fur_length_mm": 18, "beard_length_mm": 25, "hair_curl": .15}}
+LOOKS = {"short_fur": {"hair_pattern": 1, "fur_length_mm": 18, "beard_length_mm": 25, "hair_curl": .15, "face_hair": .25}}
 TISSUE_HIGH = 1.6     # thickest skin, stored as a shape by scripts/face.py
+# Melanin absorption per cm (Jacques 1998) over a 0.012 cm path, at red, green and blue wavelengths in nm
+MELANIN = [6.6e11 * nm ** -3.33 * .012 for nm in (610, 550, 465)]
+MELANIN_FLOOR = .05   # light scattered back before it meets melanin; judgement
 STRAIGHTEN_DEG = 30   # jaw opening at which the masseter "straighten" shape is exact
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -112,9 +115,10 @@ SLIDERS = {  # name: (default, min, max, description)
     "shoulder_height_deg": (0, -8, 15, "Raises or drops the shoulders; a guess"),
     "neck_muscle_bulk": (1, mus.NECK_LOW, mus.NECK_HIGH, "Thickness of all neck muscles"),
     "skin_opacity": (1, 0, 1, "0 hides the skin, eyes and ears; hair goes below 0.3"),
+    "skin_melanin": (25, 1, 43, "Melanin, as % of the outer skin layer. Living people: light 1-6, medium 11-16, dark 18-43"),
     "show_evidence": (0, 0, 1, "1 colours the skin by support: green bone and tissue data, yellow weaker, red guess"),
     "tissue_depth": (1, .7, TISSUE_HIGH, "Fat and skin thickness; 1 is the mean of living adults"),
-    "body_fat": (0, 0, 1, "Extra fat on the cheeks, chin, neck and shoulders; 0 is the mean of living adults"),
+    "body_fat": (0, 0, 1, "Extra fat on the face, neck and shoulders, most on the jaw and chin; 0 is the mean of living adults"),
     "nose_size": (1, .7, 1.5, "Nose size; the default is predicted from the bone"),
     "nose_width": (1, .7, 1.4, "Width across the nostrils; a guess"),
     "lip_fullness": (1, 0, 2.5, "Lip thickness; a guess"),
@@ -123,6 +127,7 @@ SLIDERS = {  # name: (default, min, max, description)
     "hair_pattern": (0, 0, 1, "0 is hair growth like living people, 1 is fur like other apes"),
     "hair_length_mm": (120, 0, hair.LONGEST[hair.SCALP], "Head hair length; a guess"),
     "beard_length_mm": (0, 0, hair.LONGEST[hair.BEARD], "Beard length, for living-human hair or fur; a guess"),
+    "face_hair": (0, 0, 1, "Hair on the bare part of the face: 0 none, 0.25 light fuzz, 1 furred; a guess"),
     "fur_length_mm": (45, 5, hair.LONGEST[hair.FUR], "Fur length when hair_pattern is above 0; long fur is more like an orangutan"),
     "hair_curl": (.3, 0, 1, "0 is straight; a guess"),
 }
@@ -294,13 +299,16 @@ def skin_material(name, evidence):
     colour = nodes.new("ShaderNodeVertexColor")
     colour.layer_name = "Col"
     if evidence:
-        other, mix = nodes.new("ShaderNodeVertexColor"), nodes.new("ShaderNodeMix")
-        other.layer_name, mix.data_type = "Evidence", "RGBA"
-        rgba = [i for i in mix.inputs if i.type == "RGBA"]
-        links.new(colour.outputs["Color"], rgba[0])
-        links.new(other.outputs["Color"], rgba[1])
-        links.new(next(i for i in mix.outputs if i.type == "RGBA"), surf.inputs["Base Color"])
-        drive(mix.inputs[0], "default_value", None, "a", a="show_evidence")
+        other, tint = nodes.new("ShaderNodeVertexColor"), nodes.new("ShaderNodeVectorMath")
+        other.layer_name, tint.name, tint.operation = "Evidence", "melanin", "MULTIPLY"
+        for i, k in enumerate(MELANIN):
+            drive(tint.inputs[1], "default_value", i, f"{MELANIN_FLOOR}+{1 - MELANIN_FLOOR}*exp(-{k / 100:.6f}*a)", a="skin_melanin")
+        show, plain, marked, out = hair.colour_mix(nodes)
+        links.new(colour.outputs["Color"], tint.inputs[0])
+        links.new(tint.outputs[0], plain)
+        links.new(other.outputs["Color"], marked)
+        links.new(out, surf.inputs["Base Color"])
+        drive(show, "default_value", None, "a", a="show_evidence")
     else:
         links.new(colour.outputs["Color"], surf.inputs["Base Color"])
     drive(surf.inputs["Alpha"], "default_value", None, "a", a="skin_opacity")

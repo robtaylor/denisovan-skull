@@ -1,8 +1,8 @@
 # Decision 0007 — Mark guessed parts of the face and keep it neutral
 
-**Status:** Accepted (2026-12-27).
+**Status:** Superseded by [Decision 0012](../0012-colour-the-skin-by-melanin-and-default-to-dark.md).
 
-**Current architecture:** [Face](../face.md).
+**Current architecture:** [Face](../../face.md).
 
 **TL;DR.** In the context of a face that looks convincing, facing parts that bone can't predict, we added an evidence map and left out hair and real skin colour, accepting a plainer result.
 

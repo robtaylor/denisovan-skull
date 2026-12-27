@@ -8,12 +8,13 @@ import bpy
 import numpy as np
 from mathutils import Color
 
-SCALP, BEARD, BROW, FUR = range(4)
-STRANDS = {SCALP: 18000, BEARD: 4000, BROW: 900, FUR: 60000}
-LONGEST = {SCALP: 300, BEARD: 120, BROW: 8, FUR: 150}   # mm
-LIFT = {SCALP: 8, BEARD: 7, BROW: 1.5, FUR: 9}          # mm; how deep the layers of hair are
+SCALP, BEARD, BROW, FUR, FACE = range(5)
+STRANDS = {SCALP: 18000, BEARD: 4000, BROW: 900, FUR: 60000, FACE: 20000}
+LONGEST = {SCALP: 300, BEARD: 120, BROW: 8, FUR: 150, FACE: 16}   # mm
+LIFT = {SCALP: 8, BEARD: 7, BROW: 1.5, FUR: 9, FACE: 1.5}          # mm; how deep the layers of hair are
 BODY_Z = -160                                           # below this, fur lies down and outwards
 COLOUR = (.030, .017, .010)                             # dark brown, linear
+FUZZ = (.20, .12, .07)                                  # the finest face hair; judgement
 # lower edge of the human hairline seen from the side: y, z
 HAIRLINE = np.array([(-90, 66), (-70, 56), (-56, 42), (-42, 26), (-24, 12), (-14, -26), (-4, -30),
                      (2, -6), (20, -8), (30, -40), (60, -62), (110, -74)])
@@ -71,7 +72,11 @@ def masks(v, eye, ear_at, mouth_z):
     fur = ramp((y - bare_back) / 14) * no_ear
     scalp = scalp * (1 + 2 * ramp((-50 - y) / 20))      # hair is combed away from the front, so more is needed there
     fur = fur * np.where(z < BODY_Z, .7, 1)               # sparser on the body, where strands lie flatter
-    return {SCALP: scalp, BEARD: beard, BROW: brow, FUR: fur * (1 - scalp.clip(0, 1))}
+    # what apes leave bare, for the face_hair slider; eyelids, nostrils and lips stay bare
+    lids = ramp((np.hypot((x - eye[0]) / 21, (z - eye[2]) / 13) - .9) / .3)
+    nose = ramp((np.hypot(x / 21, (z - mouth_z - 30) / 15) - .9) / .3)
+    face = ramp((-10 - y) / 25) * ramp((z + 135) / 20) * lids * nose * lip * no_ear
+    return {SCALP: scalp, BEARD: beard, BROW: brow, FUR: fur * (1 - scalp.clip(0, 1)), FACE: face * (1 - scalp.clip(0, 1))}
 
 
 def comb(p, n, kind, mouth_z):
@@ -83,6 +88,8 @@ def comb(p, n, kind, mouth_z):
     elif kind == BEARD:
         lip = ramp((p[:, 2:] - mouth_z) / 6) * (p[:, 1:2] < -85)     # a moustache grows sideways
         g = np.c_[s * (.1 + 1.4 * lip), z - .1, z - 1 + .5 * lip]
+    elif kind == FACE:                                  # away from the nose: up the forehead, back and down the cheeks
+        g = np.c_[s, z + .5, np.clip((p[:, 2:] - mouth_z - 45) / 30, -1, 1)]
     else:
         top = ramp((n[:, 2:] - .1) / .7)
         g = np.c_[s * .55, z + 1, z - .3] * top + np.c_[s * .1, z + .45, z - 1] * (1 - top)
@@ -144,6 +151,12 @@ def build(fd, skin, origin, parent, collection, drive):
     points = np.vstack([p.reshape(-1, 3) for _, p in grown.values()]) - origin
     hair.position_data.foreach_set("vector", points.astype(np.float32).ravel())
     root = np.concatenate([i for i, _ in grown.values()])
+    # fat pushes every point of a strand out by as much as the skin beneath it
+    fat = Field(fd["skin_fat"], fd["skin_lo"], fd["skin_step"])
+    counts = [path.shape[1] for _, path in grown.values() for _ in path]
+    world = points + origin
+    push = field(world)[1] * fat(world)[0][:, None] - np.repeat(fd["body_fat"][root], counts, axis=0)
+    hair.attributes.new("fat", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", push.astype(np.float32).ravel())
     kind = np.concatenate([np.full(len(i), k) for k, (i, _) in grown.items()])
     for name, typ, key, val in (
             ("root", "INT", "value", root.astype(np.int32)), ("kind", "INT", "value", kind.astype(np.int32)),
@@ -218,6 +231,11 @@ def nodes(skin, drive):
     human = pick({SCALP: slider("a", a="hair_length_mm"), BEARD: beard, BROW: float(LONGEST[BROW])})
     apelike = pick({SCALP: fur, FUR: fur, BEARD: beard})
     length = math("ADD", math("MULTIPLY", human, math("SUBTRACT", 1.0, ape)), math("MULTIPLY", apelike, ape))
+    # face_hair adds strands and lengthens them together, whatever the pattern
+    face = slider("a", a="face_hair")
+    present = math("LESS_THAN", math("FRACT", math("MULTIPLY", vary, 7.13)), math("POWER", face, 1.3))
+    fuzz = math("MULTIPLY", present, math("ADD", 3.0, math("MULTIPLY", face, LONGEST[FACE] - 3.0)))
+    length = math("ADD", length, pick({FACE: fuzz}))
     length = math("MULTIPLY", length, math("ADD", .72, math("MULTIPLY", vary, .28)))
     visible = slider("(a>0.5)*(b>0.3)", a="show_hair", b="skin_opacity")
 
@@ -253,13 +271,30 @@ def nodes(skin, drive):
 
     move = node("GeometryNodeSetPosition")
     link(trim.outputs[0], move.inputs["Geometry"])
-    link(vmath("ADD", follow, scaled.outputs[0]), move.inputs["Offset"])
+    fatter = node("ShaderNodeVectorMath", operation="SCALE")
+    link(attribute("fat", "FLOAT_VECTOR"), fatter.inputs[0])
+    link(slider("a", a="body_fat"), fatter.inputs["Scale"])
+    link(vmath("ADD", vmath("ADD", follow, fatter.outputs[0]), scaled.outputs[0]), move.inputs["Offset"])
     thin = node("GeometryNodeSetCurveRadius")
     link(move.outputs[0], thin.inputs[0])
     tip = math("SUBTRACT", 1.0, math("MULTIPLY", node("GeometryNodeSplineParameter").outputs["Factor"], .8))
-    link(math("MULTIPLY", tip, .32), thin.inputs["Radius"])
-    link(thin.outputs[0], node("NodeGroupOutput").inputs[0])
+    pale = pick({FACE: math("SUBTRACT", 1.0, face)})      # fuzz is thinner and paler
+    fine = math("SUBTRACT", 1.0, math("MULTIPLY", pale, .85))
+    link(math("MULTIPLY", math("MULTIPLY", tip, fine), .32), thin.inputs["Radius"])
+    store = node("GeometryNodeStoreNamedAttribute", data_type="FLOAT", domain="CURVE")
+    link(thin.outputs[0], store.inputs["Geometry"])
+    store.inputs["Name"].default_value = "pale"
+    link(pale, store.inputs["Value"])
+    link(store.outputs[0], node("NodeGroupOutput").inputs[0])
     return g
+
+
+def colour_mix(nodes):
+    """A colour Mix node: its factor, two colour inputs and output."""
+    n = nodes.new("ShaderNodeMix")
+    n.data_type = "RGBA"
+    a, b = (q for q in n.inputs if q.type == "RGBA")
+    return n.inputs[0], a, b, next(q for q in n.outputs if q.type == "RGBA")
 
 
 def material(guess, drive):
@@ -268,16 +303,19 @@ def material(guess, drive):
     nodes, links = m.node_tree.nodes, m.node_tree.links
     surf = next(n for n in nodes if n.type == "BSDF_PRINCIPLED")
     surf.inputs["Roughness"].default_value = .5
-    vary = nodes.new("ShaderNodeAttribute")
-    vary.attribute_name = "vary"
-    shade, mix = nodes.new("ShaderNodeValToRGB"), nodes.new("ShaderNodeMix")
+    vary, pale = nodes.new("ShaderNodeAttribute"), nodes.new("ShaderNodeAttribute")
+    vary.attribute_name, pale.attribute_name = "vary", "pale"
+    shade = nodes.new("ShaderNodeValToRGB")
     shade.color_ramp.elements[0].color = (*(.6 * np.array(COLOUR)), 1)
     shade.color_ramp.elements[1].color = (*(1.9 * np.array(COLOUR)), 1)
     links.new(vary.outputs["Fac"], shade.inputs[0])
-    mix.data_type = "RGBA"
-    rgba = [i for i in mix.inputs if i.type == "RGBA"]
-    links.new(shade.outputs[0], rgba[0])
-    rgba[1].default_value = (*Color(guess).from_srgb_to_scene_linear(), 1)
-    links.new(next(i for i in mix.outputs if i.type == "RGBA"), surf.inputs["Base Color"])
-    drive(mix.inputs[0], "default_value", None, "a", a="show_evidence")
+    fac, dark, light, tone = colour_mix(nodes)
+    links.new(pale.outputs["Fac"], fac)
+    links.new(shade.outputs[0], dark)
+    light.default_value = (*FUZZ, 1)
+    show, plain, marked, out = colour_mix(nodes)
+    links.new(tone, plain)
+    marked.default_value = (*Color(guess).from_srgb_to_scene_linear(), 1)
+    links.new(out, surf.inputs["Base Color"])
+    drive(show, "default_value", None, "a", a="show_evidence")
     return m

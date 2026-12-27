@@ -44,11 +44,12 @@ Write all three in the same present tense and a reader can't tell *why we did it
 | [0004](0004-scale-chewing-muscles-to-face-width.md) | Scale chewing muscles to face width | Accepted (2026-12-27) |
 | [0005](0005-keep-scans-and-derived-meshes-out-of-the-repo.md) | Keep scans and derived meshes out of the repo | Accepted (2026-12-27) |
 | [0006](0006-build-the-face-from-living-adults-tissue-depths.md) | Build the face from living adults tissue depths | Accepted (2026-12-27) |
-| [0007](0007-mark-guessed-parts-of-the-face-and-keep-it-neutral.md) | Mark guessed parts of the face and keep it neutral | Accepted (2026-12-27) |
+| [0007](archive/0007-mark-guessed-parts-of-the-face-and-keep-it-neutral.md) | Mark guessed parts of the face and keep it neutral | Superseded by 0012 |
 | [0008](0008-lean-the-neck-forward-by-default.md) | Lean the neck forward by default | Accepted (2026-12-27) |
 | [0009](0009-default-to-human-like-hair-with-fur-as-an-option.md) | Default to human-like hair with fur as an option | Accepted (2026-12-27) |
 | [0010](0010-borrow-collarbones-from-sima-de-los-huesos.md) | Borrow collarbones from Sima de los Huesos | Accepted (2026-12-27) |
 | [0011](0011-keep-body-fat-at-the-living-average-with-a-slider.md) | Keep body fat at the living average with a slider | Accepted (2026-12-27) |
+| [0012](0012-colour-the-skin-by-melanin-and-default-to-dark.md) | Colour the skin by melanin and default to dark | Accepted (2026-12-27) |
 
 
 ## Adding a new decision

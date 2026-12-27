@@ -33,6 +33,8 @@ double-click it to type. Backspace over a value resets it.
 | An open mouth | `jaw_open_deg` 25, `jaw_forward_mm` 5, `jaw_drop_mm` 2 |
 | A more upright neck | `neck_lean_deg` 15 |
 | Extra fat | `body_fat` 1 |
+| Light, medium or dark skin | `skin_melanin` 3, 13 or 35 |
+| Fuzz or fur on the face | `face_hair` 0.25 or 1 |
 | Long ape fur | `hair_pattern` 1, `fur_length_mm` 90, `beard_length_mm` 100 |
 
 ## Colours
@@ -45,7 +47,7 @@ double-click it to type. Backspace over a value resets it.
 | Light red | Invented bone and teeth, including the whole neck |
 | Dark red | Muscles, all invented |
 
-The skin is a neutral clay colour. Set `show_evidence` to 1 to see which parts of the face rest on
+Skin colour is a guess, set by `skin_melanin`. Set `show_evidence` to 1 to see which parts of the face rest on
 evidence, and `skin_opacity` to 0 to hide it.
 
 ## Read more

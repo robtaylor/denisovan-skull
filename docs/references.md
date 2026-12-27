@@ -25,6 +25,7 @@ What each source was used for. "Read" means the paper or its tables were read; "
 - Kaifu Y. et al. 2026. Denisovan leg bones from Taiwan reveal large body size. Preprint. [doi:10.64898/2026.08.07.743438](https://doi.org/10.64898/2026.08.07.743438). Abstract.
 - Racimo F. et al. 2017. Archaic adaptive introgression in TBX15/WARS2. *Mol. Biol. Evol.* 34, 509-524. [doi:10.1093/molbev/msw283](https://doi.org/10.1093/molbev/msw283). Abstract.
 - Steegmann A. T. et al. 2002. Neandertal cold adaptation: physiological and energetic factors. *Am. J. Hum. Biol.* 14, 566-583. [doi:10.1002/ajhb.10070](https://doi.org/10.1002/ajhb.10070). Abstract.
+- Piombino P. et al. 2023. Facial soft tissue thickness measurement method and relationship with BMI, age and sex. *J. Stomatol. Oral Maxillofac. Surg.* 124, 101420. [doi:10.1016/j.jormas.2023.101420](https://doi.org/10.1016/j.jormas.2023.101420). Which landmarks change with body mass. Abstract; it gives no amounts.
 
 ## Muscles
 
@@ -40,6 +41,11 @@ What each source was used for. "Read" means the paper or its tables were read; "
 - Hona T. W. P. T. & Stephan C. N. 2023. Global facial soft tissue thicknesses for craniofacial identification (2023). *Int. J. Legal Med.* [doi:10.1007/s00414-023-03087-x](https://doi.org/10.1007/s00414-023-03087-x). Tissue depths at 25 landmarks, table 3. Read.
 - Rynn et al. 2010 nose equations, as tested and revised by Bulut et al. 2019, *Legal Medicine*, [LJMU copy](https://researchonline.ljmu.ac.uk/id/eprint/11113/). The nose tip uses the "Rynn's method" rows of table 5. Read.
 - Campbell R. M. et al. 2021. *PLOS ONE* 16, e0245760. [doi:10.1371/journal.pone.0245760](https://doi.org/10.1371/journal.pone.0245760). Argues that modern human mean depths don't transfer well to extinct hominins. Abstract.
+
+## Skin colour
+
+- Jacques S. L. 1998. [Skin optics](https://omlc.org/news/jan98/skinoptics.html). Oregon Medical Laser Center News. Melanin absorption formula, path length and melanin ranges for light to dark skin. Read.
+- Meyer et al. 2012, listed under Hair, for skin colour variants in Denisova 3.
 
 ## Hair
 

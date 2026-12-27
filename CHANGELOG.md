@@ -14,5 +14,6 @@
 - Face with tissue depths from living adults, an evidence map, and sliders for the guessed parts.
 - Schematic shoulders and upper chest, with collarbone length from Sima de los Huesos, and a body-fat slider.
 - Hair, from human-like growth to ape-like fur, and a second file with short fur.
+- Skin colour set by melanin level, and hair for the bare part of the face.
 - A script that checks one hair gene in the Denisova 3 genome.
 - Rig tests, area docs, decision records and references.

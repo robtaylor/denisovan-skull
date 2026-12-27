@@ -19,7 +19,7 @@
 |---|---|
 | `shoulder_width` | Collarbone length. The shoulder blade, arm and skin move with its outer end |
 | `shoulder_height_deg` | Turns the collarbone about its inner end |
-| `body_fat` | Thickens the cheeks, chin, neck and shoulders |
+| `body_fat` | Thickens the [face](face.md), neck and shoulders |
 
 ## How it works
 
@@ -32,7 +32,6 @@ The skin uses two grids: 1.25 mm for the head and neck, and 2.5 mm below z = -16
 - There are no chest or arm muscles, only skin shaped as if there were.
 - The chest stays upright however the neck leans.
 - With the neck nearly upright (`neck_lean_deg` about 5), the tip of a neck vertebra shows through the nape.
-- With `body_fat` at 1, part of a long beard sinks into the skin, because hair is draped in the default pose.
 - The upper trapezius ends near the outer collarbone and has no lower part.
 
 ## Implementation status

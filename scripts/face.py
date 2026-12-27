@@ -386,7 +386,7 @@ v, thick, nose_big, nose_wide, lips, jaw_w, neck_w = (q[take] for q in (v, thick
 nose_w, on_lip, grad = nose_w[take], on_lip[take], grad[take]
 jaw_w[len(v) - len(dup):] = .5 - .5 * np.sign(below_line[dup]) * part[dup]
 
-# --- colours: neutral clay, and a map of how well each area is supported -------------------
+# --- colours: skin without melanin, and a map of how well each area is supported -------------------
 SUPPORTED, PARTLY, GUESS = np.array([(96, 150, 110), (214, 178, 92), (196, 92, 84)]) / 255
 lids = ramp((20 - np.linalg.norm(np.c_[np.abs(v[:, 0]), v[:, 1:]] - EYE, axis=1)) / 4)
 cheek = ramp((cKDTree(np.vstack([marks[k][0] * [s, 1, 1] for k in ("sM2", "iM2", "mr") for s in (1, -1)])).query(v)[0] - 45) / -15)
@@ -394,19 +394,27 @@ throat = ramp((-105 - v[:, 2]) / 25) * ramp((near_jaw[take] - 12) / 15)
 guess = np.clip(np.maximum.reduce([nose_w, on_lip, lids, throat]), 0, 1)[:, None]
 evidence = SUPPORTED * (1 - cheek[:, None]) + PARTLY * cheek[:, None]
 evidence = evidence * (1 - guess) + GUESS * guess
-CLAY = np.array([.70, .56, .47])
+CLAY = np.array([.92, .77, .72])      # skin without melanin, by eye; rig.py darkens it
+LIP = np.array([.80, .50, .47])
 
 
 def fat(p):
-    """Where extra fat goes and how much, in mm at body_fat = 1: judgement."""
+    """Where extra fat goes and how much, in mm at body_fat = 1. Amounts are judgement."""
+    x, y, z = np.abs(p[..., 0]), p[..., 1], p[..., 2]
+
     def spot(c, r, mm):
-        return mm * np.exp(-(((np.c_[np.abs(p[:, 0]), p[:, 1:]] - c) / r) ** 2).sum(1))
-    cheeks = spot((52, -58, -78), (24, 30, 26), 8) + spot((50, -50, -112), (24, 34, 18), 6)
-    chin = spot((0, -62, -134), (42, 34, 20), 12)
-    return cheeks + chin + 7 * ramp((-85 - p[:, 2]) / 60) * ramp((p[:, 1] + 95) / 40)
+        return mm * np.exp(-sum(((q - o) / k) ** 2 for q, o, k in zip((x, y, z), c, r, strict=True)))
+    cheeks = spot((56, -64, -52), (26, 34, 28), 7) + spot((52, -48, -104), (26, 38, 26), 9)
+    sides = spot((72, -38, 0), (24, 34, 34), 4) + spot((68, -8, -92), (24, 32, 32), 7)     # temple, corner of the jaw
+    chin = spot((0, -62, -134), (46, 36, 22), 13)
+    layer = 1.5 * ramp((70 - z) / 40) + 8 * ramp((-70 - z) / 70) * ramp((y + 95) / 40)      # face; neck and shoulders
+    # little on the eyelids, nose and lips
+    eyes = ramp((np.hypot((x - EYE[0]) / 24, (z - EYE[2]) / 15) - .8) / .7)
+    middle = ramp((np.hypot(x / 34, (z + 72) / 34) - .7) / .6)
+    return (cheeks + sides + chin + layer) * np.where(y < -40, eyes * middle, 1)
 
 
-clay = CLAY * (1 - .55 * on_lip[:, None]) + np.array([.62, .40, .36]) * .55 * on_lip[:, None]
+clay = CLAY + (LIP - CLAY) * .55 * on_lip[:, None]
 
 
 # the two grids only meet, so both sides of the join have to move alike
@@ -483,4 +491,5 @@ np.savez(OUT / "face_data.npz", v=v, f=f, clay=clay, evidence=evidence, jaw_w=ja
          nose_size=nose_big, nose_width=nose_wide, lip_fullness=lips, ear_v=ear_v, ear_f=ear_f, ear_at=ear_at,
          ear_clay=CLAY, guess=GUESS, mouth_z=MOUTH_Z, eye=EYE, eye_r=EYE_R,
          skin_d=around.astype(np.float16), skin_lo=BLO, skin_step=B,
+         skin_fat=fat(np.stack(np.meshgrid(*bax, indexing="ij"), -1)).astype(np.float32),
          body_fat=fatter, shoulder_w=shoulder_w, **bones)

@@ -98,6 +98,32 @@ for k, v, parts, exact in (
     assert exact is None or abs(moved["mandible"] - exact) < .15, (k, moved["mandible"], exact)
 print("PASS every slider moves the right parts")
 
+
+def melanin(x):
+    """Share of red, green and blue light that gets through the skin's melanin."""
+    setp(skin_melanin=x)
+    m = bpy.data.materials["skin"].evaluated_get(bpy.context.evaluated_depsgraph_get())
+    return np.array(m.node_tree.nodes["melanin"].inputs[1].default_value)
+
+
+ends = ctrl.id_properties_ui("skin_melanin").as_dict()
+light, dark = melanin(ends["min"]), melanin(ends["max"])
+assert (light > .8).all() and (dark < .3).all() and dark[0] > dark[1] > dark[2], (light, dark)
+print("PASS melanin darkens the skin, blue most")
+
+# body fat has to show on the face, not only below it
+setp()
+thin = verts("skin")
+setp(body_fat=1)
+gain = np.linalg.norm(verts("skin") - thin, axis=1)
+FATTER = {"cheek": ((56, -64, -52), 5), "cheekbone": ((81, -35, -36), 3), "jaw corner": ((68, -8, -92), 6), "temple": ((72, -38, 5), 3),
+          "forehead": ((0, -106, 25), .5), "under the chin": ((0, -62, -134), 8)}
+for n, (p, least) in FATTER.items():
+    x = gain[np.linalg.norm(thin - p, axis=1).argmin()]
+    print(f"  {n}: {x:.1f} mm")
+    assert x > least, (n, x)
+print("PASS body fat thickens the face")
+
 setp()
 c1, c7, sk = (matrix(n)[:3, :3] for n in ("NECK_C1", "NECK_C7", "SKULL_PIVOT"))
 
@@ -163,12 +189,13 @@ def strands():
 
 BEARDED = {"beard_length_mm": 60, "hair_curl": 0}
 HAIR = {"living": {}, "ape": {"hair_pattern": 1, "fur_length_mm": 18}, "bearded": BEARDED,
-        "bearded, jaw open": {**BEARDED, "jaw_open_deg": 20}, "none": {"show_hair": 0}}
+        "fuzzy face": {"face_hair": .25}, "furred face": {"face_hair": 1},
+        "bearded, fat": {**BEARDED, "body_fat": 1}, "bearded, jaw open": {**BEARDED, "jaw_open_deg": 20}, "none": {"show_hair": 0}}
 seen = {}
 for p, kw in HAIR.items():
     setp(**kw)
     seen[p] = x, count = strands()
-    if p in ("living", "ape", "bearded"):
+    if p in ("living", "ape", "bearded", "fuzzy face", "furred face", "bearded, fat"):
         skin = bone("skin")      # roots lie on the skin, so only count points that are clearly below it
         above = x[x[:, 2] > matrix("CHEST")[2, 3] + shoulders.CUT_Z + 30]
         sunk = np.mean([skin.inside(q) and skin.tree.find_nearest(q)[3] > .5 for q in above[::60]])
@@ -176,6 +203,7 @@ for p, kw in HAIR.items():
         assert sunk < .01, (p, sunk)
 assert seen["none"][1] == 0 and seen["living"][1] > 8000
 assert seen["bearded"][1] > seen["living"][1]
+assert seen["furred face"][1] > seen["fuzzy face"][1] > seen["living"][1]
 assert (seen["ape"][0][:, 2] < -100).sum() > 1000, "no fur on the neck"
 low, high = (seen[k][0] for k in ("bearded", "bearded, jaw open"))
 assert low.shape == high.shape and np.linalg.norm(high - low, axis=1).max() > 15, "the beard doesn't follow the jaw"
