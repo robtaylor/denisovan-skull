@@ -37,7 +37,7 @@ CREDITS = [         # the last page: what was used, and whose it is. docs/refere
     ("Genes", "Denisova 3 genome, Max Planck Institute: Meyer et al. 2012. Hair: Winter et al. 2001. Fat: Racimo et al. 2017"),
     ("Made with", "Blender, trimesh and scikit-image"),
 ]
-NARRATOR = "Narration", "An AI-generated voice, made with ZONOS3-Mini by Zyphra"
+NARRATOR = "Narration", "An AI-generated voice: George, from ElevenLabs (elevenlabs.io)"
 
 CHAPTERS = [
     Chapter("One guess at a Denisovan", "The Harbin skull from China and the Penghu 1 jaw from Taiwan, joined. "
@@ -103,9 +103,9 @@ CHAPTERS = [
             [Step(1.5, {"skin_melanin": 2, "show_hair": 1, "turn": 35}), Step(4, {"skin_melanin": 43}),
              Step(1.2, {"skin_melanin": None})], ("skin_melanin",)),
     Chapter("How hairy were they?", "One Denisovan genome has the same broken hair gene as living people. It can't tell us how long or "
-            "thick the hair was, and we found no Denisovan hair.",
+            "thick the hair was, and no Denisovan hair has been discovered yet.",
             "How hairy were they? One Denisovan genome has the same broken hair gene that we have. But that can't "
-            "tell us how long or thick their hair was, and we found no Denisovan hair to look at.",
+            "tell us how long or thick their hair was, and as yet, no Denisovan hair has been discovered.",
             [Step(1.5, {"beard_length_mm": 60, "width": 620, "height": -75}),
              Step(2.5, {"hair_pattern": 1, "fur_length_mm": 20, "beard_length_mm": 25, "face_hair": .3}),
              Step(3, {"fur_length_mm": 90, "beard_length_mm": 90, "face_hair": 1, "turn": 60}), Step(1),

@@ -1,37 +1,44 @@
 # /// script
 # requires-python = ">=3.10"
-# dependencies = []
+# dependencies = ["imageio-ffmpeg"]
 # ///
-"""Record the narration for scripts/video.py with ZONOS3-Mini:  uv run scripts/narrate.py
+"""Record the narration for scripts/video.py with ElevenLabs:  uv run scripts/narrate.py
 
-The words are in scripts/storyboard.py. A ZONOS3-Mini server must be running on this computer first:
-docs/architecture/neck-and-muscles.md says how. Clips go to output/narration/, and only changed lines are recorded.
+The words are in scripts/storyboard.py. Needs an ElevenLabs key, as ELEVEN_LABS_KEY in the environment or in .env.
+Clips go to output/narration/, and only changed chapters are recorded, because each one uses up credits.
 """
 import hashlib
 import json
 import logging
+import os
+import subprocess
 import sys
 import urllib.error
 import urllib.request
 import wave
 from pathlib import Path
 
+import imageio_ffmpeg
+
 import storyboard
 
 log = logging.getLogger("narrate")
-FOLDER = Path(__file__).resolve().parent.parent / "output/narration"
-SERVER = "http://127.0.0.1:1919"
-VOICE = "Rupert"        # start of a preset's name. Zyphra hasn't said whose voices the presets are
-SEED = 7
+ROOT = Path(__file__).resolve().parent.parent
+FOLDER = ROOT / "output/narration"
+SERVER = "https://api.elevenlabs.io/v1/text-to-speech/"
+VOICE = "j57KDF72L6gxbLk4sOo5"      # George, a Northern English voice from the ElevenLabs voice library. Needs a paid plan
+MODEL = "eleven_v4"
+SEED = 7                # change it for a different take
 
 
 class NarrationError(Exception):
-    """The speech server isn't running, or refused a request."""
+    """There is no key, or ElevenLabs refused a request."""
 
 
 def clip(chapter: storyboard.Chapter) -> Path:
-    """Where a chapter's recording lives. The name changes with the words, voice and seed."""
-    return FOLDER / f"{hashlib.sha256(f'{VOICE}|{SEED}|{chapter.say}'.encode()).hexdigest()[:16]}.wav"
+    """Where a chapter's recording lives. The name changes with the words, voice, model and seed."""
+    key = json.dumps([VOICE, MODEL, SEED, chapter.say])
+    return FOLDER / f"{hashlib.sha256(key.encode()).hexdigest()[:16]}.wav"
 
 
 def seconds(path: Path) -> float:
@@ -39,30 +46,43 @@ def seconds(path: Path) -> float:
         return w.getnframes() / w.getframerate()
 
 
-def ask(route: str, body: dict | None = None) -> bytes:
-    request = urllib.request.Request(SERVER + route, json.dumps(body).encode() if body else None,
-                                     {"Content-Type": "application/json"})
+def api_key() -> str:
+    file = ROOT / ".env"
+    rows = file.read_text().splitlines() if file.exists() else []
+    saved = dict(row.removeprefix("export ").split("=", 1) for row in rows if "=" in row and not row.startswith("#"))
+    key = os.environ.get("ELEVEN_LABS_KEY") or saved.get("ELEVEN_LABS_KEY", "").strip().strip("\"'")
+    if not key:
+        raise NarrationError(f"no ELEVEN_LABS_KEY in the environment or in {file}")
+    return key
+
+
+def record(text: str, key: str, path: Path) -> None:
+    body = {"text": text, "model_id": MODEL, "seed": SEED}
+    request = urllib.request.Request(f"{SERVER}{VOICE}?output_format=mp3_44100_128", json.dumps(body).encode(),
+                                     {"Content-Type": "application/json", "xi-api-key": key})
     try:
         with urllib.request.urlopen(request, timeout=300) as reply:
-            return reply.read()
+            sound = reply.read()
     except urllib.error.HTTPError as e:
-        raise NarrationError(f"{route}: {e.code} {e.read().decode()[:500]}") from e
+        raise NarrationError(f"ElevenLabs: {e.code} {e.read().decode()[:500]}") from e
     except urllib.error.URLError as e:
-        raise NarrationError(f"no ZONOS3-Mini server at {SERVER}: {e.reason}") from e
+        raise NarrationError(f"can't reach ElevenLabs: {e.reason}") from e
+    # video.py wants plain 44.1 kHz mono sound
+    done = subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-y", "-i", "-", "-ac", "1", "-ar", "44100",
+                           "-c:a", "pcm_s16le", str(path)], input=sound, capture_output=True, check=False)
+    if done.returncode:
+        path.unlink(missing_ok=True)
+        raise NarrationError(f"can't convert the recording: {done.stderr.decode()[:500]}")
 
 
 def main() -> None:
     todo = [c for c in storyboard.CHAPTERS if not clip(c).exists()]
     if todo:
-        speakers = json.loads(ask("/v2/speakers"))["speakers"]
-        voice = next((s["id"] for s in speakers if VOICE in json.dumps(s)), None)
-        if voice is None:
-            raise NarrationError(f"the server has no voice called {VOICE}")
+        key = api_key()
         FOLDER.mkdir(parents=True, exist_ok=True)
+        log.info("recording %d chapters, %d characters", len(todo), sum(len(c.say) for c in todo))
         for chapter in todo:
-            clip(chapter).write_bytes(ask("/v2/generate", {
-                "text": chapter.say, "language": "en_gb", "speaker_embedding_id": voice, "speaker_mode": "embedding",
-                "seed": SEED, "stream": False, "format": "wav"}))
+            record(chapter.say, key, clip(chapter))
     for chapter in storyboard.CHAPTERS:
         log.info("%5.1f s  %s  %s", seconds(clip(chapter)), clip(chapter).name, chapter.title)
 

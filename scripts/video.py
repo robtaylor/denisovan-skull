@@ -30,11 +30,11 @@ RIG = ROOT / "output/denisovan_rig.blend"
 SIZE = 1920, 1080
 WORKERS = 3         # copies of Blender sharing the graphics card
 FADE = .4           # seconds for a caption to appear
-LEAD, TAIL = .1, .7     # quiet seconds before and after each clip; clips start with half a second of their own
+LEAD, TAIL = .5, .7     # quiet seconds before and after each clip
 LOUDNESS = .18          # level each clip is brought to: root mean square of its louder parts, where 1 is full scale
 BACKGROUND = 57, 57, 57     # of the credits; the same grey as the rendered pictures
 WHITE, GREY, ACCENT = (240, 240, 238), (178, 182, 188), (232, 172, 92)
-RATE = 44100        # sound samples a second, as ZONOS3-Mini makes them
+RATE = 44100        # sound samples a second, as scripts/narrate.py saves them
 PANEL = 720         # width of the captions, in pixels
 LEGENDS = {
     "bone": [(PROVENANCE["original"], "Scanned fossil"), (PROVENANCE["mirrored"], "Mirror image"),
