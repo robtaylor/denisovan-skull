@@ -12,6 +12,7 @@ import bpy
 from mathutils import Euler, Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import storyboard  # noqa: E402
 import views  # noqa: E402
 
 frames, outdir, width, height = sys.argv[sys.argv.index("--") + 1:]
@@ -22,7 +23,7 @@ sc.render.engine, sc.eevee.taa_render_samples = "BLENDER_EEVEE", 16
 sc.render.image_settings.compression = 10
 sc.view_settings.view_transform = "AgX"
 sc.world.color = (.035, .04, .05)
-sc.camera.data.shift_x = -.17       # leaves room for the captions on the left
+sc.camera.data.shift_x = -storyboard.SHIFT
 bpy.data.objects.remove(bpy.data.objects["key"])
 rig = bpy.data.objects.new("lights", None)          # the lights turn with the camera
 sc.collection.objects.link(rig)

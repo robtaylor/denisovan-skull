@@ -1,10 +1,10 @@
 # /// script
 # requires-python = ">=3.10"
-# dependencies = ["pillow", "imageio-ffmpeg"]
+# dependencies = ["pillow", "imageio-ffmpeg", "numpy"]
 # ///
 """Make a captioned video of the sliders at work:  uv run scripts/video.py [--sheet]
 
-Needs output/denisovan_rig.blend. Writes output/denisovan_video.mp4, or with --sheet a quick page of stills.
+Needs output/denisovan_rig.blend. The narration is added if scripts/narrate.py has recorded it. Writes output/denisovan_video.mp4, or with --sheet a quick page of stills.
 scripts/storyboard.py says what happens and when.
 """
 import json
@@ -12,12 +12,14 @@ import logging
 import subprocess
 import sys
 import tempfile
-from itertools import accumulate
+import wave
 from pathlib import Path
 
 import imageio_ffmpeg
+import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
+import narrate
 import storyboard
 from colours import PROVENANCE, SUPPORT
 
@@ -28,7 +30,11 @@ RIG = ROOT / "output/denisovan_rig.blend"
 SIZE = 1920, 1080
 WORKERS = 3         # copies of Blender sharing the graphics card
 FADE = .4           # seconds for a caption to appear
+LEAD, TAIL = .1, .7     # quiet seconds before and after each clip; clips start with half a second of their own
+LOUDNESS = .18          # level each clip is brought to: root mean square of its louder parts, where 1 is full scale
+BACKGROUND = 57, 57, 57     # of the credits; the same grey as the rendered pictures
 WHITE, GREY, ACCENT = (240, 240, 238), (178, 182, 188), (232, 172, 92)
+RATE = 44100        # sound samples a second, as ZONOS3-Mini makes them
 PANEL = 720         # width of the captions, in pixels
 LEGENDS = {
     "bone": [(PROVENANCE["original"], "Scanned fossil"), (PROVENANCE["mirrored"], "Mirror image"),
@@ -60,10 +66,10 @@ def slider_info() -> dict[str, dict[str, float]]:
 
 def render(frames: dict[str, dict[str, float]], folder: Path) -> None:
     """Save a picture for each named set of camera and slider values."""
-    jobs = []
-    for i in range(WORKERS):
+    jobs, workers = [], min(WORKERS, len(frames))
+    for i in range(workers):
         todo, log_file = folder / f"frames{i}.json", folder / f"log{i}.txt"
-        todo.write_text(json.dumps(dict(list(frames.items())[i::WORKERS])))
+        todo.write_text(json.dumps(dict(list(frames.items())[i::workers])))
         with log_file.open("w") as f:
             jobs.append((log_file, subprocess.Popen(
                 blender("-P", str(ROOT / "scripts/video_frames.py"), "--", str(todo), str(folder), *map(str, SIZE)),
@@ -120,6 +126,39 @@ def caption(chapter: storyboard.Chapter, now: dict[str, float], info: dict) -> I
     return image
 
 
+def credits_page(spoken: bool) -> Image.Image:
+    page = Image.new("RGB", SIZE, BACKGROUND)
+    d, y = ImageDraw.Draw(page), 55
+    d.text((150, y), "Sources and credits", WHITE, font=TITLE)
+    y += 95
+    for i, (what, who) in enumerate([*storyboard.CREDITS, *([storyboard.NARRATOR] if spoken else [])]):
+        d.text((150, y), what, ACCENT, font=SMALL)
+        for row in wrap(who, BODY, SIZE[0] - 300):
+            y += 36
+            d.text((150, y), row, WHITE if i == 0 else GREY, font=BODY)
+        y += 54
+    assert y - 54 + 40 < SIZE[1], "the credits don't fit on the page"
+    return page
+
+
+def soundtrack(clips: list[Path], starts: list[int], frames: int, path: Path) -> None:
+    """One sound file with each clip a moment after its chapter starts."""
+    sound = np.zeros(round(frames / storyboard.FPS * RATE))
+    for file, start in zip(clips, starts, strict=True):
+        with wave.open(str(file)) as w:
+            assert (w.getnchannels(), w.getsampwidth(), w.getframerate()) == (1, 2, RATE), file
+            data = np.frombuffer(w.readframes(w.getnframes()), np.int16) / 32768
+        gain = LOUDNESS / np.sqrt(np.mean(data[np.abs(data) > .01] ** 2))
+        data = data * min(gain, .95 / np.abs(data).max())
+        soft = RATE // 50
+        data[-soft:] *= np.linspace(1, 0, soft)         # no click at the end
+        at = round((start / storyboard.FPS + LEAD) * RATE)
+        sound[at:at + len(data)] += data
+    with wave.open(str(path), "wb") as w:
+        w.setparams((1, 2, RATE, 0, "NONE", ""))
+        w.writeframes((sound * 32767).astype(np.int16).tobytes())
+
+
 def compose(picture: Path, overlay: Image.Image, strength: float) -> Image.Image:
     base = Image.open(picture).convert("RGB")
     mask = overlay.getchannel("A").point(lambda a: round(a * strength))
@@ -129,24 +168,31 @@ def compose(picture: Path, overlay: Image.Image, strength: float) -> Image.Image
 
 def main(sheet: bool) -> None:
     info = slider_info()
-    line = storyboard.timeline({k: v["default"] for k, v in info.items()})
+    clips = [narrate.clip(chapter) for chapter in storyboard.CHAPTERS]
+    spoken = all(c.exists() for c in clips)
+    lengths = [narrate.seconds(c) + LEAD + TAIL if spoken else 0 for c in clips]
+    line, moves = storyboard.timeline({k: v["default"] for k, v in info.items()}, lengths)
+    log.info("with narration" if spoken else "no narration: scripts/narrate.py hasn't recorded every chapter")
     log.info("%d frames, %.0f seconds", len(line), len(line) / storyboard.FPS)
     fade = round(FADE * storyboard.FPS)
     first = {}                      # frames that look the same are rendered once
     source = [first.setdefault(tuple(now.items()), n) for n, (_, now) in enumerate(line)]
     ends = [n for n in range(len(line)) if n + 1 == len(line) or line[n + 1][0] != line[n][0]]
     starts = [0, *(n + 1 for n in ends[:-1])]
-    moves = accumulate(round(step.seconds * storyboard.FPS) for chapter in storyboard.CHAPTERS for step in chapter.steps)
     wanted = [n - fade for n in moves] if sheet else range(len(line))       # stills: where each move ends
+
+    last, final_page = len(starts) - 1, credits_page(spoken)
 
     def finished(n: int, folder: Path) -> Image.Image:
         chapter, now = line[n]
         strength = min(1, (n - starts[chapter] + 1) / fade, (ends[chapter] - n + 1) / fade)
+        if chapter == last:
+            return Image.blend(Image.new("RGB", SIZE, BACKGROUND), final_page, strength)
         return compose(folder / f"{source[n]:05d}.png", caption(storyboard.CHAPTERS[chapter], now, info), strength)
 
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
-        render({f"{n:05d}": line[n][1] for n in sorted({source[n] for n in wanted})}, folder)
+        render({f"{n:05d}": line[n][1] for n in sorted({source[n] for n in wanted if line[n][0] != last})}, folder)
         log.info("rendered")
         if sheet:
             small = SIZE[0] // 4, SIZE[1] // 4
@@ -156,7 +202,11 @@ def main(sheet: bool) -> None:
             page.save(ROOT / "output/denisovan_video_sheet.png")
             return
         out = ROOT / "output/denisovan_video.mp4"
-        writer = imageio_ffmpeg.write_frames(str(out), SIZE, fps=storyboard.FPS, codec="libx264", quality=None, macro_block_size=8,
+        sound = {}
+        if spoken:
+            soundtrack(clips, starts, len(line), folder / "sound.wav")
+            sound = {"audio_path": str(folder / "sound.wav"), "audio_codec": "aac"}
+        writer = imageio_ffmpeg.write_frames(str(out), SIZE, fps=storyboard.FPS, codec="libx264", quality=None, macro_block_size=8, **sound,
                                              output_params=["-crf", "19", "-preset", "medium", "-movflags", "+faststart"])
         writer.send(None)
         for n in wanted:

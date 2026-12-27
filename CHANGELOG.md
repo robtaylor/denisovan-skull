@@ -18,6 +18,6 @@
 - A script that checks one hair gene in the Denisova 3 genome.
 - A script that unpacks the two downloaded scans and checks them.
 - Automatic checks on the fossils' midlines and the jaw socket.
-- A script that makes a captioned video of the sliders at work.
+- Scripts that make a captioned, narrated video of the sliders at work, and its thumbnail.
 - A step-by-step README for people new to Blender, and the MIT licence.
 - Rig tests, area docs, decision records and references.

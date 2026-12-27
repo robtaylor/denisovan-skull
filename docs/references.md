@@ -6,6 +6,8 @@ What each source was used for. "Read" means the paper or its tables were read; "
 ## Fossils
 
 - Ni X. et al. 2021. Massive cranium from Harbin in northeastern China establishes a new Middle Pleistocene human lineage. *The Innovation* 2, 100130. [doi:10.1016/j.xinn.2021.100130](https://doi.org/10.1016/j.xinn.2021.100130). Origin of the Harbin surface.
+- Fu Q. et al. 2025. The proteome of the late Middle Pleistocene Harbin individual. *Science* 389, 704-707. [doi:10.1126/science.adu9677](https://doi.org/10.1126/science.adu9677). Three Denisovan-derived protein variants suggest that Harbin belongs to a Denisovan population. Abstract.
+- Fu Q. et al. 2025. Denisovan mitochondrial DNA from dental calculus of the >146,000-year-old Harbin cranium. *Cell* 188, 3919-3926. [doi:10.1016/j.cell.2025.05.040](https://doi.org/10.1016/j.cell.2025.05.040). Its mitochondrial DNA falls within Denisovan variation. Abstract.
 - Chang C.-H. et al. 2015. The first archaic *Homo* from Taiwan. *Nature Communications* 6, 6037. [doi:10.1038/ncomms7037](https://doi.org/10.1038/ncomms7037). Penghu 1 measurements and the comparison samples, Supplementary Table 8. Read.
 - Tsutaya T. et al. 2025. A male Denisovan mandible from Pleistocene Taiwan. *Science* 388, 176-180. [doi:10.1126/science.ads3888](https://doi.org/10.1126/science.ads3888). Identifies Penghu 1 as Denisovan. Outside experts [cautioned](https://nhm.ac.uk/discover/news/2025/april/denisovan-jawbone-helps-reveal-appearance-ancient-human-species.html) that proteins alone don't settle it, and its DNA was too degraded to test.
 

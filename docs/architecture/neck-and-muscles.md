@@ -36,7 +36,17 @@ Trapezius, splenius, semispinalis and sternocleidomastoid start on Harbin's nuch
 
 ## Video
 
-`scripts/video.py` makes `output/denisovan_video.mp4`, a captioned tour of the sliders. `scripts/storyboard.py` lists the chapters, captions and slider moves. `video.py` starts several copies of Blender on `scripts/video_frames.py` to render the frames with EEVEE, then adds the captions. Slider values that return to their default are read from the rig. `--sheet` makes a page of stills instead, to check a change quickly.
+`scripts/video.py` makes `output/denisovan_video.mp4`, a captioned tour of the sliders. `scripts/storyboard.py` lists the chapters, captions and slider moves. `video.py` starts several copies of Blender on `scripts/video_frames.py` to render the frames with EEVEE, then adds the captions. Slider values that return to their default are read from the rig. `--sheet` makes a page of stills instead, to check a change quickly. The last chapter is a page of credits, from `CREDITS`.
+
+`scripts/narrate.py` records the narration as one clip per chapter in `output/narration/`. `video.py` slows down any chapter that is shorter than its clip, and makes a silent video if a clip is missing. The voice is a preset of [ZONOS3-Mini](https://github.com/Zyphra/ZONOS3-Mini), which must be running first. On an Apple Silicon Mac, install it as its `servers/mlx/README.md` says, then run this in its folder:
+
+```sh
+uv run --locked --package zonos3-mlx python -m zonos3_mlx servers/ggml/gguf/backbone-ptq.gguf --host 127.0.0.1 --port 1919 --tts-default-voices-dir assets/default_voices
+```
+
+It needs four of the model files: `backbone-ptq.gguf`, `zac-keep2.gguf`, `spk-encoder.gguf` and `steer.gguf`. Zyphra hasn't said whose voices the presets are based on.
+
+`scripts/thumbnail.py` makes `output/denisovan_thumbnail.jpg`, half fossil and half face.
 
 ## Constraints
 
