@@ -47,6 +47,8 @@ Write all three in the same present tense and a reader can't tell *why we did it
 | [0007](0007-mark-guessed-parts-of-the-face-and-keep-it-neutral.md) | Mark guessed parts of the face and keep it neutral | Accepted (2026-12-27) |
 | [0008](0008-lean-the-neck-forward-by-default.md) | Lean the neck forward by default | Accepted (2026-12-27) |
 | [0009](0009-default-to-human-like-hair-with-fur-as-an-option.md) | Default to human-like hair with fur as an option | Accepted (2026-12-27) |
+| [0010](0010-borrow-collarbones-from-sima-de-los-huesos.md) | Borrow collarbones from Sima de los Huesos | Accepted (2026-12-27) |
+| [0011](0011-keep-body-fat-at-the-living-average-with-a-slider.md) | Keep body fat at the living average with a slider | Accepted (2026-12-27) |
 
 
 ## Adding a new decision

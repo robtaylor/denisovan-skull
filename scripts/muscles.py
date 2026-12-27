@@ -7,6 +7,8 @@ import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
+import shoulders
+
 NU, NT = 48, 56
 LOW, HIGH = .5, 2.5   # muscle_bulk values stored as shapes (1 is about living-human size)
 NECK_LOW, NECK_HIGH = .5, 2.0
@@ -63,8 +65,12 @@ class Bone:
 
 
     def inside(self, p):
-        """Odd number of surface crossings along a ray; guards against misleading normals."""
-        n, start, ray = 0, Vector(p), Vector((1, .013, .007)).normalized()
+        """Odd number of surface crossings, by the majority of three rays: one ray can graze a fold."""
+        first, second = self.odd(p, (1, .013, .007)), self.odd(p, (-.02, 1, .011))
+        return first if first == second else self.odd(p, (.6, -.7, .4))
+
+    def odd(self, p, direction):
+        n, start, ray = 0, Vector(p), Vector(direction).normalized()
         while (h := self.tree.ray_cast(start, ray)[0]) is not None and n < 50:
             n, start = n + 1, h + ray * 1e-3
         return n % 2 == 1
@@ -216,13 +222,14 @@ def straighten(points, ends, w, deg):
 # The skull arcs follow the nuchal ridge seen on Harbin. Lower ends are invented.
 NECK = {
     "semispinalis": dict(top=[(4, 90, -42), (15, 88, -42), (28, 80, -44)], space="local",
-                         low=[(12, 25, -8), (18, 20, -8), (24, 15, -8)], half=8.0, push=4),
+                         low=[(12, 25, -8), (18, 20, -8), (24, 15, -8)], half=8.0, push=4, end="c7"),
     "splenius": dict(top=[(34, 92, -30), (50, 74, -33), (61, 48, -42)], space="local",
-                     low=[(3, 48, -4), (5, 45, -9), (8, 38, -14)], half=5.5, push=9),
+                     low=[(3, 48, -4), (5, 45, -9), (8, 38, -14)], half=5.5, push=9, end="c7"),
     "trapezius": dict(top=[(2, 107, -33), (12, 106, -32), (27, 100, -30)], space="world",
-                      low=[(4, 62, -30), (40, 50, -42), (88, 18, -50)], half=4.5, push=2),
+                      low=[(4, 62, -30), (76, 40, -50), shoulders.ACROMIAL + (-18, 10, 5)], half=4.5, push=2,
+                      flare=2.6, rigid=.72, end="shoulder"),
     "sternocleidomastoid": dict(top=[(58, 62, -36), (68, 42, -42), (66, 25, -54)], space="world",
-                                low=[(52, -38, -78), (30, -46, -82), (12, -50, -84)], half=7.5, push=6),
+                                low=[(52, -38, -78), (30, -46, -82), shoulders.STERNAL + (-2, 2, 2)], half=7.5, push=6),
 }
 
 
@@ -238,7 +245,8 @@ def neck_sheet(name, skull, s, c7):
     top, low = arc(d["top"]), arc(d["low"])
     top = np.array([list(skull.tree.find_nearest(Vector(p))[0]) for p in top])
     low = low @ c7[:3, :3].T + c7[:3, 3] if d["space"] == "local" else low + c7[:3, 3]
-    p = top[:, None] + (low - top)[:, None] * t[None, :, None]
+    go = np.stack([t ** d.get("flare", 1)] * 2 + [t], -1)       # flared sheets hug the neck, then spread
+    p = top[:, None] + (low - top)[:, None] * go[None]
     n = np.cross(np.gradient(p, axis=0), np.gradient(p, axis=1))
     n /= np.linalg.norm(n, axis=2)[..., None]
     n *= np.sign((n[..., 0] * s).mean() + n[..., 1].mean())   # point outwards
@@ -256,7 +264,8 @@ def neck_sheet(name, skull, s, c7):
                         q[i, j] = h + hn * (.5 if sign > 0 else .3)
             out.append(q)
         return out
-    return sheet, np.broadcast_to(t[None], (NU, NT))
+    # share of the chest's movement; a rigid lower part moves with the skin of the shoulders
+    return sheet, np.broadcast_to(np.clip(t / d.get("rigid", 1), 0, 1)[None], (NU, NT))
 
 
 def slice_area(v, faces, z):

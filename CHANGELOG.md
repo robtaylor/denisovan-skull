@@ -12,6 +12,7 @@
 - Schematic C1-C7 neck with Neanderthal-like proportions, leaning forward 35 degrees by default.
 - Chewing and neck muscles, with chewing muscles scaled to Harbin's face width.
 - Face with tissue depths from living adults, an evidence map, and sliders for the guessed parts.
+- Schematic shoulders and upper chest, with collarbone length from Sima de los Huesos, and a body-fat slider.
 - Hair, from human-like growth to ape-like fur, and a second file with short fur.
 - A script that checks one hair gene in the Denisova 3 genome.
 - Rig tests, area docs, decision records and references.

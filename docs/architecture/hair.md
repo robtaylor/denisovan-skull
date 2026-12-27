@@ -35,7 +35,7 @@ Each strand is grown once, at its longest, by stepping along the skin. It follow
 
 - Strands are far thicker and fewer than real hair.
 - Hair doesn't collide with anything when the pose changes. It moves rigidly with its root.
-- Long hair hangs through the space where shoulders would be.
+- Long hair is draped over the shoulders in the default pose only.
 - Hair is draped over ears of the default size. A few strands stick out there.
 - Hair hides when `skin_opacity` is 0.3 or less.
 

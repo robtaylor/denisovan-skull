@@ -28,6 +28,7 @@ The skin follows the jaw and the chest point by weights, taken from the nearest 
 
 ## Constraints
 
+- `body_fat` thickens the cheeks, chin, neck and [shoulders](shoulders.md) only. `tissue_depth` thickens everything.
 - The skin doesn't react to the muscle, vertebra or ramus sliders. Large values can push flesh through it.
 - The sternocleidomastoid shows through very slightly when the jaw opens wide.
 - There's no tongue, gum or mouth lining.

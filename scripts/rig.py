@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import hair  # noqa: E402
 import muscles as mus  # noqa: E402
+import shoulders  # noqa: E402
 
 data = dict(np.load(ROOT / "output/rig_data.npz"))  # decompress once
 meta = json.loads(str(data["meta"]))
@@ -107,10 +108,13 @@ SLIDERS = {  # name: (default, min, max, description)
     "ramus_lengthening_mm": (FIT, 0, 20, "Ramus height added to Penghu 1; 0 is the raw fossil"),
     "temporalis_bulk": (1, mus.LOW, mus.HIGH, "Temporalis thickness; 1 is about living-human size, the default is scaled to Harbin"),
     "masseter_bulk": (1, mus.LOW, mus.HIGH, "Masseter thickness; 1 is about living-human size, the default is scaled to Harbin"),
+    "shoulder_width": (1, .85, 1.15, "Collarbone length; 1 is the Sima de los Huesos mean, 165 mm"),
+    "shoulder_height_deg": (0, -8, 15, "Raises or drops the shoulders; a guess"),
     "neck_muscle_bulk": (1, mus.NECK_LOW, mus.NECK_HIGH, "Thickness of all neck muscles"),
     "skin_opacity": (1, 0, 1, "0 hides the skin, eyes and ears; hair goes below 0.3"),
     "show_evidence": (0, 0, 1, "1 colours the skin by support: green bone and tissue data, yellow weaker, red guess"),
     "tissue_depth": (1, .7, TISSUE_HIGH, "Fat and skin thickness; 1 is the mean of living adults"),
+    "body_fat": (0, 0, 1, "Extra fat on the cheeks, chin, neck and shoulders; 0 is the mean of living adults"),
     "nose_size": (1, .7, 1.5, "Nose size; the default is predicted from the bone"),
     "nose_width": (1, .7, 1.4, "Width across the nostrils; a guess"),
     "lip_fullness": (1, 0, 2.5, "Lip thickness; a guess"),
@@ -235,6 +239,15 @@ chest = empty("CHEST", (0, 0, 0), size=15)   # moves with C7 but does not turn w
 chest.constraints.new("COPY_LOCATION").target = c7
 bpy.context.view_layer.update()
 c7m = np.array(c7.evaluated_get(bpy.context.evaluated_depsgraph_get()).matrix_world)
+bones = {}      # outer end of each collarbone: carries the shoulder blade, arm, and flesh around them
+for side, sgn in SIDES:
+    joint = empty(f"COLLARBONE_{side}", shoulders.STERNAL * [sgn, 1, 1], chest, 8)
+    drive(joint, "rotation_euler", 1, f"{-sgn}*radians(a)", a="shoulder_height_deg")
+    tip = empty(f"SHOULDER_{side}", (0, 0, 0), joint, 8)
+    for i, q in enumerate((shoulders.ACROMIAL - shoulders.STERNAL) * [sgn, 1, 1]):
+        drive(tip, "location", i, f"{q:.4f}*a", a="shoulder_width")
+    bones[side] = tip
+bpy.context.view_layer.update()
 for side, sgn in SIDES:
     for kind, spec in mus.NECK.items():
         sheet, w = mus.neck_sheet(kind, cran, sgn, c7m)
@@ -242,7 +255,14 @@ for side, sgn in SIDES:
         volume = np.einsum("ij,ij->", thin[faces[:, 0]], np.cross(thin[faces[:, 1]], thin[faces[:, 2]]))
         o = new_mesh_obj(f"{kind}_{side}", thin - O, faces if volume > 0 else faces[:, ::-1], FIBRE_RGBA, skull, neck_col)
         add_key(o, "bulk", thick - O, f"(a-{mus.NECK_LOW})/{mus.NECK_HIGH - mus.NECK_LOW}", a="neck_muscle_bulk")
-        hook(o, c7 if spec["space"] == "local" else chest, np.r_[w.ravel(), w.ravel()])
+        # the lower end stays on its own bone; the rest only slides with the chest, as the skin does
+        end = np.broadcast_to(np.linspace(0, 1, mus.NT) ** 4, w.shape)
+        if spec.get("end") == "shoulder":
+            end = end * np.linspace(0, 1, mus.NU)[:, None] ** 2      # only its outer edge is on the shoulder
+        own = {"c7": c7, "shoulder": bones[side]}.get(spec.get("end"))
+        hook(o, chest, np.tile((w - end if own else w).ravel(), 2))
+        if own:
+            hook(o, own, np.tile(end.ravel(), 2), "end")
         stats[f"{kind}_{side}"] = {"mid_area_cm2": round(mus.section_area(*sheet(1.0), mus.NT // 2) / 100, 1)}
 print("STATS", json.dumps(stats, indent=1))
 (ROOT / "output/muscle_report.json").write_text(json.dumps(stats, indent=1) + "\n")
@@ -296,10 +316,31 @@ def face_obj(name, v, f, rgb, parent, evidence=None):
 SKIN, EYES = skin_material("skin", True), skin_material("eyes", False)
 rest = fd["v"] - O
 skin = face_obj("skin", rest, fd["f"], fd["clay"], skull, fd["evidence"])
+add_key(skin, "body_fat", rest + fd["body_fat"], "a", a="body_fat")
 for name, span in (("tissue_depth", TISSUE_HIGH - 1), ("nose_size", 1), ("nose_width", 1), ("lip_fullness", 1)):
     add_key(skin, name, rest + fd[name], f"(a-1)/{span:.6g}", low=-1, a=name)
 hook(skin, jaw, fd["jaw_w"], "jaw")
-hook(skin, chest, fd["neck_w"], "neck")
+hook(skin, chest, fd["neck_w"] - fd["shoulder_w"], "neck")
+for side, sgn in SIDES:
+    hook(skin, bones[side], fd["shoulder_w"] * (rest[:, 0] * sgn > 0), f"shoulder_{side}")
+
+shoulder_col = bpy.data.collections.new("Shoulders")
+sc.collection.children.link(shoulder_col)
+
+
+def girdle(name, v, f, parent):
+    return new_mesh_obj(name, v, f, np.tile(data["C7/c"][:1] / 255, (len(v), 1)), parent, shoulder_col)
+
+
+girdle("breastbone", fd["breastbone/v"], fd["breastbone/f"], chest)
+bar_v, bar_f = shoulders.clavicle()
+for side, sgn in SIDES:
+    for name in ("scapula", "humerus"):
+        girdle(f"{name}_{side}", (fd[f"{name}/v"] - shoulders.ACROMIAL) * [sgn, 1, 1], fd[f"{name}/f"][:, ::sgn], bones[side])
+    bar = girdle(f"clavicle_{side}", bar_v * [sgn, 1, 1], bar_f[:, ::sgn], bones[side].parent)
+    bar.rotation_mode = "XYZ"
+    bar.rotation_euler = 0, -sgn * np.radians(shoulders.ELEVATION_DEG), sgn * np.radians(shoulders.RETRACTION_DEG)
+    drive(bar, "scale", 0, "a", a="shoulder_width")
 th, ph = np.meshgrid(np.linspace(0, np.pi, 49), np.linspace(0, 2 * np.pi, 65)[:-1], indexing="ij")
 ball = np.stack([np.sin(th) * np.cos(ph), -np.cos(th), np.sin(th) * np.sin(ph)], -1).reshape(-1, 3)
 i = np.arange(49 * 64).reshape(49, 64)
@@ -334,7 +375,7 @@ for scr in bpy.data.screens:  # open in colour, with sensible clipping for milli
         if area.type == "VIEW_3D":
             sp = area.spaces.active
             sp.shading.type, sp.clip_start, sp.clip_end = "MATERIAL", 1, 10000
-            sp.region_3d.view_distance, sp.region_3d.view_location = 600, (0, 10, -50)
+            sp.region_3d.view_distance, sp.region_3d.view_location = 900, (0, 20, -110)
 bpy.ops.wm.save_as_mainfile(filepath=str(ROOT / "output/denisovan_rig.blend"), compress=True)
 for name, look in LOOKS.items():     # the same rig, opened with other slider values
     before = {k: ctrl[k] for k in look}

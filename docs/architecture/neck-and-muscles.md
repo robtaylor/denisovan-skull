@@ -32,7 +32,7 @@ The front of temporalis follows Harbin's temporal line. Behind y = 10 mm the out
 
 ## Neck muscles
 
-Trapezius, splenius, semispinalis and sternocleidomastoid start on Harbin's nuchal ridge. Their lower ends are invented, including the chest and shoulder points. Their thickness is judgement and isn't scaled to Harbin.
+Trapezius, splenius, semispinalis and sternocleidomastoid start on Harbin's nuchal ridge. Their lower ends are invented. Trapezius flares out to the [shoulders](shoulders.md), and sternocleidomastoid ends at the breastbone. Their thickness is judgement and isn't scaled to Harbin.
 
 ## Constraints
 

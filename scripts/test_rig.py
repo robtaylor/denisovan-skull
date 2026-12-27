@@ -12,6 +12,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import muscles as mus  # noqa: E402
+import shoulders  # noqa: E402
 import views  # noqa: E402
 
 data = dict(np.load(ROOT / "output/rig_data.npz"))  # decompress once
@@ -23,7 +24,6 @@ POSES = {"default": {}, "upright": {"neck_lean_deg": 5, "neck_curve_deg": 40},
          "forward": {"neck_lean_deg": 35, "neck_curve_deg": 48},
          "jaw_open": {"jaw_open_deg": 25, "jaw_forward_mm": 5, "jaw_drop_mm": 2}}
 BULKY = {"temporalis_bulk": mus.HIGH, "masseter_bulk": mus.HIGH}
-SKIN_END_Z = -165     # the skin stops below this
 polys, bones = {}, {}
 
 
@@ -79,11 +79,13 @@ print("PASS default pose matches the built skull")
 
 # each slider moves these parts and nothing else
 SKULL, JAW, NECK = {"cranium"}, {"mandible", "temporalis_L", "masseter_L"}, {"C1", "C7", "splenius_L"}
-base = {n: verts(n) for n in SKULL | JAW | NECK}
+ARM = {"scapula_L", "clavicle_L", "humerus_L"}
+base = {n: verts(n) for n in SKULL | JAW | NECK | ARM}
 for k, v, parts, exact in (
         ("head_pitch_deg", 10, SKULL | JAW | {"splenius_L"}, None),
-        ("neck_lean_deg", 30, NECK, None), ("neck_curve_deg", 20, NECK, None),
-        ("neck_length", 1.2, NECK, None), ("vertebra_size", 1.2, NECK, None),
+        ("neck_lean_deg", 25, NECK | ARM, None), ("neck_curve_deg", 20, NECK | ARM, None),
+        ("shoulder_width", 1.1, ARM, None), ("shoulder_height_deg", 10, ARM, None),
+        ("neck_length", 1.2, NECK | ARM, None), ("vertebra_size", 1.2, NECK | ARM, None),
         ("jaw_open_deg", 20, JAW, None), ("jaw_forward_mm", 5, JAW, 5), ("jaw_drop_mm", 3, JAW, 3),
         ("ramus_lengthening_mm", 0, JAW, meta["stretch_mm"]),
         ("temporalis_bulk", mus.HIGH, {"temporalis_L"}, None), ("masseter_bulk", mus.HIGH, {"masseter_L"}, None),
@@ -137,14 +139,16 @@ for p in ("default", "upright", "forward"):
             assert x < 1, (p, m, s, x)
 print("PASS muscles stay out of the bone")
 
-depth_range = ctrl.id_properties_ui("tissue_depth").as_dict()
 EXPOSED = {("jaw_open", "sternocleidomastoid"): .01}   # known flaw: shows slightly when the jaw opens wide
-for p, kw in {**POSES, "thin": {"tissue_depth": depth_range["min"]}, "thick": {"tissue_depth": depth_range["max"]}}.items():
+GIRDLE = ("clavicle", "scapula", "humerus")
+EXTREMES = {f"{k} {end}": {k: ctrl.id_properties_ui(k).as_dict()[end]}
+            for k in ("shoulder_width", "shoulder_height_deg", "body_fat", "tissue_depth") for end in ("min", "max")}
+for p, kw in {**POSES, **EXTREMES}.items():
     setp(**kw)
     skin = bone("skin")
-    for m in ("cranium", "mandible", *CHEWING, *(f"{k}_{s}" for k in mus.NECK for s in "LR")):
+    for m in ("cranium", "mandible", *CHEWING, "breastbone", *(f"{k}_{s}" for k in (*mus.NECK, *GIRDLE) for s in "LR")):
         x = verts(m)
-        x = x[x[:, 2] > SKIN_END_Z][::9 if len(x) < 9000 else 400]
+        x = x[::9 if len(x) < 9000 else 400]
         out = np.mean([not skin.inside(q) for q in x])
         assert out <= EXPOSED.get((p, m[:-2]), 0), (p, m, out)
 print("PASS skin covers bone and muscle")
@@ -166,7 +170,8 @@ for p, kw in HAIR.items():
     seen[p] = x, count = strands()
     if p in ("living", "ape", "bearded"):
         skin = bone("skin")      # roots lie on the skin, so only count points that are clearly below it
-        sunk = np.mean([skin.inside(q) and skin.tree.find_nearest(q)[3] > .5 for q in x[x[:, 2] > SKIN_END_Z][::60]])
+        above = x[x[:, 2] > matrix("CHEST")[2, 3] + shoulders.CUT_Z + 30]
+        sunk = np.mean([skin.inside(q) and skin.tree.find_nearest(q)[3] > .5 for q in above[::60]])
         print(f"  {p}: {count} strands, {sunk:.1%} of points under the skin")
         assert sunk < .01, (p, sunk)
 assert seen["none"][1] == 0 and seen["living"][1] > 8000

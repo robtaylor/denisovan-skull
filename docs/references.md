@@ -16,6 +16,16 @@ What each source was used for. "Read" means the paper or its tables were read; "
 - Rosenberg K. et al. 2006. Body size, body proportions, and encephalization in a Middle Pleistocene archaic human from northern China. *PNAS* 103, 3552-3556. [doi:10.1073/pnas.0508681103](https://doi.org/10.1073/pnas.0508681103). Jinniushan keeps one neck vertebra.
 - Craniovertebral angle in 122 healthy adults by photograph and Kinovea, 2024, [record](https://agris.fao.org/search/fr/records/6759a50d0ce2cede71c8a953): 48.8 +/- 6.8 degrees. Abstract.
 
+## Shoulders and body fat
+
+- García-González R. et al. 2024. Updated study of adult and subadult pectoral girdle bones from Sima de los Huesos. *Anat. Rec.* [doi:10.1002/ar.25158](https://doi.org/10.1002/ar.25158). Mean collarbone length 165 mm. Search extract, not the full paper.
+- Trinkaus E., Holliday T. W. & Auerbach B. M. 2014. Neandertal clavicle length. *PNAS* 111, 4438-4442. [doi:10.1073/pnas.1402439111](https://doi.org/10.1073/pnas.1402439111). The Neanderthal mean of 161.4 mm (n = 7) comes from a search extract that didn't name its table.
+- Song H. S. et al. 2024. *Life* 14, 888. [doi:10.3390/life14070888](https://doi.org/10.3390/life14070888). Collarbones of 15 living men, mean 156.1 mm. Abstract.
+- Meyer M. et al. 2016. Nuclear DNA sequences from the Middle Pleistocene Sima de los Huesos hominins. *Nature* 531, 504-507. [doi:10.1038/nature17405](https://doi.org/10.1038/nature17405). Abstract.
+- Kaifu Y. et al. 2026. Denisovan leg bones from Taiwan reveal large body size. Preprint. [doi:10.64898/2026.08.07.743438](https://doi.org/10.64898/2026.08.07.743438). Abstract.
+- Racimo F. et al. 2017. Archaic adaptive introgression in TBX15/WARS2. *Mol. Biol. Evol.* 34, 509-524. [doi:10.1093/molbev/msw283](https://doi.org/10.1093/molbev/msw283). Abstract.
+- Steegmann A. T. et al. 2002. Neandertal cold adaptation: physiological and energetic factors. *Am. J. Hum. Biol.* 14, 566-583. [doi:10.1002/ajhb.10070](https://doi.org/10.1002/ajhb.10070). Abstract.
+
 ## Muscles
 
 - Masseter by MRI in 747 adults, [PMC12880510](https://pmc.ncbi.nlm.nih.gov/articles/PMC12880510): 5.22 +/- 1.05 cm2 in men with 28-32 teeth. Read.

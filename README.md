@@ -20,6 +20,21 @@ blender -b output/denisovan_rig.blend --python-exit-code 1 -P scripts/test_rig.p
 Open `output/denisovan_rig.blend` (or `output/denisovan_short_fur.blend` for the furry version), select `CONTROLS`, and use the sliders in Object Properties >
 Custom Properties. Hover over a slider to see what it does.
 
+## Playing with the rig
+
+The sliders are at the bottom of the panel on the right, under Custom Properties. If they've gone,
+click `CONTROLS` in the list at the top right, then the orange square tab. Drag a value sideways, or
+double-click it to type. Backspace over a value resets it.
+
+| To see | Set |
+|---|---|
+| Skull and muscles through the skin | `skin_opacity` 0.35 |
+| Which parts are evidence and which are guesses | `show_evidence` 1, `show_hair` 0 |
+| An open mouth | `jaw_open_deg` 25, `jaw_forward_mm` 5, `jaw_drop_mm` 2 |
+| A more upright neck | `neck_lean_deg` 15 |
+| Extra fat | `body_fat` 1 |
+| Long ape fur | `hair_pattern` 1, `fur_length_mm` 90, `beard_length_mm` 100 |
+
 ## Colours
 
 | Colour | Meaning |

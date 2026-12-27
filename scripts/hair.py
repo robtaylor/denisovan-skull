@@ -9,9 +9,10 @@ import numpy as np
 from mathutils import Color
 
 SCALP, BEARD, BROW, FUR = range(4)
-STRANDS = {SCALP: 18000, BEARD: 4000, BROW: 900, FUR: 26000}
+STRANDS = {SCALP: 18000, BEARD: 4000, BROW: 900, FUR: 60000}
 LONGEST = {SCALP: 300, BEARD: 120, BROW: 8, FUR: 150}   # mm
 LIFT = {SCALP: 8, BEARD: 7, BROW: 1.5, FUR: 9}          # mm; how deep the layers of hair are
+BODY_Z = -160                                           # below this, fur lies down and outwards
 COLOUR = (.030, .017, .010)                             # dark brown, linear
 # lower edge of the human hairline seen from the side: y, z
 HAIRLINE = np.array([(-90, 66), (-70, 56), (-56, 42), (-42, 26), (-24, 12), (-14, -26), (-4, -30),
@@ -69,6 +70,7 @@ def masks(v, eye, ear_at, mouth_z):
     bare_back = np.interp(z, [-125, -100, -60, -10, 24, 40], [-60, -52, -48, -62, -78, -130])
     fur = ramp((y - bare_back) / 14) * no_ear
     scalp = scalp * (1 + 2 * ramp((-50 - y) / 20))      # hair is combed away from the front, so more is needed there
+    fur = fur * np.where(z < BODY_Z, .7, 1)               # sparser on the body, where strands lie flatter
     return {SCALP: scalp, BEARD: beard, BROW: brow, FUR: fur * (1 - scalp.clip(0, 1))}
 
 
@@ -85,6 +87,8 @@ def comb(p, n, kind, mouth_z):
         top = ramp((n[:, 2:] - .1) / .7)
         g = np.c_[s * .55, z + 1, z - .3] * top + np.c_[s * .1, z + .45, z - 1] * (1 - top)
     g = unit(g)
+    if kind == FUR:                                    # down and outwards on the body
+        g = np.where(p[:, 2:] < BODY_Z, unit(np.c_[s * .5, z + .15, z - 1]), g)
     return g - (g * n).sum(1, keepdims=True) * n
 
 

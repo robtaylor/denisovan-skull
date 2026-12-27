@@ -2,7 +2,7 @@
 # requires-python = ">=3.11"
 # dependencies = ["numpy", "scipy", "scikit-image"]
 # ///
-"""Skin, eyes and ears over the skull and muscles, as implicit surfaces.
+"""Skin, eyes, ears and shoulders over the skull and muscles, as implicit surfaces.
 
 scripts/rig.py runs this after writing the muscles to output/muscle_data.npz, then adds
 the result, output/face_data.npz, to the rig.
@@ -19,6 +19,8 @@ from scipy.sparse.csgraph import connected_components
 from scipy.spatial import ConvexHull, Delaunay, cKDTree
 from skimage.measure import marching_cubes
 
+import shoulders
+
 logging.basicConfig(level=logging.INFO, format="%(relativeCreated)6d ms  %(message)s")
 log = logging.getLogger("face")
 OUT = Path(__file__).resolve().parent.parent / "output"
@@ -26,7 +28,7 @@ bone = dict(np.load(OUT / "rig_data.npz"))
 muscle = dict(np.load(OUT / "muscle_data.npz"))
 
 H = 1.25                                          # voxel size, mm
-LO, HI = np.array([-105., -150, -200]), np.array([105., 156, 104])
+LO, HI = np.array([-105., -150, -160]), np.array([105., 156, 104])   # below this, the skin is on the coarse grid
 DEPTH_HIGH = float(muscle["tissue_high"])         # tissue_depth slider value stored as a shape
 
 # Mean depth of living adults in mm (Hona & Stephan 2023, table 3) at an approximate
@@ -52,24 +54,30 @@ SHAPE = tuple(len(a) for a in ax)
 X, Y, Z = np.meshgrid(*ax, indexing="ij", sparse=True)
 AX = np.abs(X)
 
+# a coarse grid around everything, for the neck and shoulders; every point of it that lies
+# inside the fine grid is also a point of the fine grid
+C7 = muscle["c7"]
+B = 2 * H
+BLO = LO - B * np.ceil(np.array([165, 0, LO[2] - C7[2] - shoulders.CUT_Z + 8]) / B)
+bax = [np.arange(BLO[i], HI[i] + (165, 60, 0)[i], B, dtype=np.float32) for i in range(3)]
+OFF = np.round((LO - BLO) / B).astype(int)        # where the fine grid starts in the coarse one
+SEAM = OFF[2]                                     # coarse layer that meets the bottom of the fine grid
 
-def smin(a, b, k):
-    h = np.clip(.5 + .5 * (b - a) / k, 0, 1)
-    return b + (a - b) * h - k * h * (1 - h)
+
+def ramp(q):
+    q = np.clip(q, 0, 1)
+    return q * q * (3 - 2 * q)
+
+
+smin = shoulders.smin
 
 
 def ellipsoid(c, r, grid=None):
-    x, y, z = grid or (X if c[0] == 0 else AX, Y, Z)
-    q = np.sqrt(((x - c[0]) / r[0]) ** 2 + ((y - c[1]) / r[1]) ** 2 + ((z - c[2]) / r[2]) ** 2)
-    return (q - 1) * min(r)
+    return shoulders.ellipsoid(grid or (X if c[0] == 0 else AX, Y, Z), c, r)
 
 
 def capsule(a, b, ra, rb, grid=None):
-    a, b = np.array(a, float), np.array(b, float)
-    x, y, z = grid or (X if a[0] == b[0] == 0 else AX, Y, Z)
-    d = b - a
-    t = np.clip(((x - a[0]) * d[0] + (y - a[1]) * d[1] + (z - a[2]) * d[2]) / (d @ d), 0, 1)
-    return np.sqrt((x - a[0] - t * d[0]) ** 2 + (y - a[1] - t * d[1]) ** 2 + (z - a[2] - t * d[2]) ** 2) - (ra + (rb - ra) * t)
+    return shoulders.capsule(grid or (X if a[0] == b[0] == 0 else AX, Y, Z), a, b, ra, rb)
 
 
 def index(p):
@@ -96,16 +104,16 @@ def dense(v, f, step=1.0):
     return np.vstack(out)
 
 
-def signed(mask):
+def signed(mask, h=H):
     inner = np.zeros(mask.shape)
     box = tuple(slice(max(s.start - 1, 0), s.stop + 1) for s in ndi.find_objects(mask.astype(np.uint8))[0])
     inner[box] = ndi.distance_transform_edt(mask[box])
-    return ((ndi.distance_transform_edt(~mask) - inner) * H).astype(np.float32)
+    return ((ndi.distance_transform_edt(~mask) - inner) * h).astype(np.float32)
 
 
 def surface(d, h=H, lo=LO):
     v, f, _, _ = marching_cubes(d, 0, spacing=(h,) * 3)
-    return v + lo, f[:, ::-1]
+    return v + lo, f
 
 
 def sample(field, p):
@@ -129,23 +137,36 @@ log.info("muscle field")
 
 # --- neck: convex hull of the neck muscles and a guessed throat, slice by slice ------------
 neck_pts = np.vstack([p for n, p in muscle_pts.items() if n[:-2] not in ("temporalis", "masseter")])
-gx, gy = np.meshgrid(ax[0], ax[1], indexing="ij")
+gx, gy = np.meshgrid(bax[0], bax[1], indexing="ij")
 plane = np.c_[gx.ravel(), gy.ravel()]
 neck_pts = neck_pts[np.argsort(neck_pts[:, 2])]
-neck = np.zeros(SHAPE, bool)
-C7_Y = float(muscle["c7"][1])                     # the throat runs down in front of the lowest neck vertebra
+neck = np.zeros([len(q) for q in bax], bool)
 ang = np.linspace(0, 2 * np.pi, 16)
-for k, z in enumerate(ax[2]):
+for k, z in enumerate(bax[2]):
     if z > -62:
         break
     p = neck_pts[slice(*np.searchsorted(neck_pts[:, 2], [z - 1.5, z + 1.5]))][:, :2]
     t = np.clip((-z - 62) / 60, 0, 1)
-    throat = np.c_[20 * np.cos(ang), -8 + (C7_Y - 55) * t + 14 * np.sin(ang)]
+    back = 16 * np.clip((C7[2] + 30 - z) / 110, 0, 1)     # the windpipe runs down and back to the breastbone
+    throat = np.c_[20 * np.cos(ang), -8 + (C7[1] - 52) * t + back + 14 * np.sin(ang)]
     p = np.vstack([p, throat])
     q = p[ConvexHull(p).vertices]
     neck[:, :, k] = (Delaunay(q).find_simplex(plane) >= 0).reshape(gx.shape)
-neck_d = ndi.gaussian_filter(signed(neck), 3)
-log.info("neck field")
+neck_d = ndi.gaussian_filter(signed(neck, B), 3 * H / B)
+local = np.meshgrid(*(q - c for q, c in zip(bax, C7, strict=True)), indexing="ij", sparse=True)
+chest_d = shoulders.flesh([np.abs(local[0]), *local[1:]]).astype(np.float32)
+log.info("neck and shoulder field")
+
+
+fine_at = np.meshgrid(*((q - o) / B for q, o in zip(ax, BLO, strict=True)), indexing="ij")
+
+
+def body(depth):
+    """Neck and shoulders on the coarse grid, and the same sampled on the fine one."""
+    d = smin(neck_d - OVER_MUSCLE * depth, chest_d - OVER_MUSCLE * (depth - 1), 18)
+    d = np.maximum(d, C7[2] + shoulders.CUT_Z - bax[2])
+    return d, ndi.map_coordinates(d, fine_at, order=1, mode="nearest")
+
 
 # --- depth of soft tissue everywhere, from the landmarks ----------------------------------
 marks = {}
@@ -194,9 +215,10 @@ tip = nasion + down * (.9 * x_ - 2) + fwd * projection
 log.info("nose tip %s, %.1f mm in front of the nasion-prosthion line", tip.round(1), projection)
 
 
-def face(depth, d):
-    """Implicit skin, negative inside: adds neck, orbits, nose and lids to the envelope d."""
-    d = smin(d, neck_d - 4 * depth, 14)
+def face(depth, d, low):
+    """Implicit skin, negative inside: adds the body, orbits, nose and lids to the envelope d."""
+    only = ramp((LO[2] + 35 - Z) / 25)                  # nothing but the body where the two grids meet
+    d = smin(d, low, 14) * (1 - only) + low * only
     # orbit filling, then lids over the eyeball
     d = smin(d, ellipsoid(EYE + [0, 6, 0], (23, 15, 18)), 5)
     # nose: bridge, tip, wings, columella
@@ -209,7 +231,8 @@ def face(depth, d):
     return d
 
 
-base = face(1.0, flesh_skin)
+body_c, body_f = body(1.0)
+base = face(1.0, flesh_skin, body_f)
 
 
 def skin_y(x, z, field):
@@ -246,24 +269,33 @@ def finish(d):
     slot = np.maximum((Z - EYE[2]) - 4.4 * q, -(Z - EYE[2]) - 4.0 * q)
     slot = np.maximum(slot, np.abs(AX - EYE[0]) - 15.5)
     d = np.maximum(d, -np.maximum(slot, Y - EYE[1] - 2))
-    return ndi.gaussian_filter(np.maximum(d, -190 - Z), .7)
+    return ndi.gaussian_filter(d, .7)
 
 
 skin = finish(base)
 lab, _ = ndi.label(skin < 0)
 skin = np.where((lab > 0) & (lab != np.bincount(lab.ravel())[1:].argmax() + 1), 1, skin)
 v, f = surface(skin)
-# keep the outer surface only (drop closed pockets)
-e = np.vstack([f[:, :2], f[:, 1:]])
-_, comp = connected_components(coo_matrix((np.ones(len(e)), e.T), (len(v), len(v))), directed=False)
-keep = comp == np.bincount(comp).argmax()
-f = f[keep[f[:, 0]]]
-new = np.cumsum(keep) - 1
-v, f = v[keep], new[f]
+
+
+def outer(v, f):
+    """The largest connected piece, which drops closed pockets."""
+    e = np.vstack([f[:, :2], f[:, 1:]])
+    _, comp = connected_components(coo_matrix((np.ones(len(e)), e.T), (len(v), len(v))), directed=False)
+    keep = comp == np.bincount(comp).argmax()
+    return v[keep], (np.cumsum(keep) - 1)[f[keep[f[:, 0]]]]
+
+
+v, f = outer(v, f)
+# shoulders: the coarse grid up to the layer where the fine one starts
+inner = tuple(slice(OFF[i], OFF[i] + len(ax[i][::2])) for i in range(2))
+low_d = body_c[:, :, :SEAM + 1].copy()
+low_d[(*inner, SEAM)] = skin[::2, ::2, 0]
+low_v, low_f = outer(*surface(low_d, B, BLO))
 log.info("skin: %d vertices, %d faces", len(v), len(f))
 
 # --- thicker tissue as a shape: move each vertex to the other surface ---------------------
-high_f = face(DEPTH_HIGH, envelope(DEPTH_HIGH))
+high_f = face(DEPTH_HIGH, envelope(DEPTH_HIGH), body(DEPTH_HIGH)[1])
 grad = np.stack([sample(ndi.gaussian_filter(g, 2), v) for g in np.gradient(base, H)], -1)
 grad /= np.linalg.norm(grad, axis=1)[:, None].clip(1e-6)
 shift = np.zeros(len(v))
@@ -293,12 +325,10 @@ def blur(q):
 
 
 thick = blur(grad * shift[:, None])
+OVER_BODY = OVER_MUSCLE * (DEPTH_HIGH - 1)                  # what body() adds at DEPTH_HIGH
+at_seam = ramp((LO[2] + 40 - v[:, 2]) / 30)[:, None]
+thick = thick * (1 - at_seam) + grad * OVER_BODY * at_seam
 log.info("thicker shape: moves %.1f mm at most", shift.max())
-
-
-def ramp(q):
-    q = np.clip(q, 0, 1)
-    return q * q * (3 - 2 * q)
 
 
 # --- shapes for the guessed parts ---------------------------------------------------------
@@ -309,7 +339,8 @@ nose_wide = np.c_[nose_w * v[:, 0] * .4, np.zeros((len(v), 2))]
 my = np.interp(a, MX, MY)
 lip_r = np.hypot((v[:, 2] - MOUTH_Z) / 11, np.minimum(v[:, 1] - my, 0) / 12)
 on_lip = ramp((1.25 - lip_r) / .6) * ramp((MOUTH_HALF + 2 - a) / 8) * (v[:, 1] < my + 8)
-lips = on_lip[:, None] * np.c_[np.zeros(len(v)), np.full(len(v), -4.0), np.sign(v[:, 2] - MOUTH_Z) * np.minimum(abs(v[:, 2] - MOUTH_Z), 6) * .5]
+lips = on_lip[:, None] * np.c_[np.zeros(len(v)), np.full(len(v), -4.0),
+                               np.sign(v[:, 2] - MOUTH_Z) * np.minimum(abs(v[:, 2] - MOUTH_Z), 6) * .5]
 
 # --- what follows the jaw and the neck ----------------------------------------------------
 corner_y = MY[-1]
@@ -335,7 +366,10 @@ def muscle_weight(own, moving, still=()):
 
 off_mouth = ramp((np.maximum(a - MOUTH_HALF, 0) + np.maximum(v[:, 1] - corner_y, 0) - 4) / 15)
 jaw_w = jaw_w * (1 - off_mouth) + muscle_weight(jaw_w, ["masseter"], ["sternocleidomastoid"]) * off_mouth
-neck_w = muscle_weight(neck_w, ["trapezius", "sternocleidomastoid"]) * (1 - jaw_w)
+at_chest = ramp((LO[2] + 50 - v[:, 2]) / 45)                      # 1 where the shoulders start
+jaw_w *= 1 - ramp((LO[2] + 15 - v[:, 2]) / 12)                    # the jaw must not pull on the join
+neck_w = muscle_weight(neck_w, ["trapezius", "splenius", "sternocleidomastoid"]) * (1 - jaw_w)
+neck_w = np.maximum(neck_w, at_chest * (1 - jaw_w))
 
 # split the mesh along the mouth so that it can open
 fv = v[f]
@@ -349,7 +383,7 @@ remap[dup] = len(v) + np.arange(len(dup))
 f = np.where(wrong, remap[f], f)
 take = np.r_[np.arange(len(v)), dup]
 v, thick, nose_big, nose_wide, lips, jaw_w, neck_w = (q[take] for q in (v, thick, nose_big, nose_wide, lips, jaw_w, neck_w))
-nose_w, on_lip = nose_w[take], on_lip[take]
+nose_w, on_lip, grad = nose_w[take], on_lip[take], grad[take]
 jaw_w[len(v) - len(dup):] = .5 - .5 * np.sign(below_line[dup]) * part[dup]
 
 # --- colours: neutral clay, and a map of how well each area is supported -------------------
@@ -361,7 +395,46 @@ guess = np.clip(np.maximum.reduce([nose_w, on_lip, lids, throat]), 0, 1)[:, None
 evidence = SUPPORTED * (1 - cheek[:, None]) + PARTLY * cheek[:, None]
 evidence = evidence * (1 - guess) + GUESS * guess
 CLAY = np.array([.70, .56, .47])
+
+
+def fat(p):
+    """Where extra fat goes and how much, in mm at body_fat = 1: judgement."""
+    def spot(c, r, mm):
+        return mm * np.exp(-(((np.c_[np.abs(p[:, 0]), p[:, 1:]] - c) / r) ** 2).sum(1))
+    cheeks = spot((52, -58, -78), (24, 30, 26), 8) + spot((50, -50, -112), (24, 34, 18), 6)
+    chin = spot((0, -62, -134), (42, 34, 20), 12)
+    return cheeks + chin + 7 * ramp((-85 - p[:, 2]) / 60) * ramp((p[:, 1] + 95) / 40)
+
+
 clay = CLAY * (1 - .55 * on_lip[:, None]) + np.array([.62, .40, .36]) * .55 * on_lip[:, None]
+
+
+# the two grids only meet, so both sides of the join have to move alike
+rim = v[:, 2] < LO[2] + H
+assert rim.any() and np.allclose(jaw_w[rim], 0) and np.allclose(neck_w[rim], 1)
+
+# --- add the shoulders to the skin ---------------------------------------------------------
+low_n = np.stack([ndi.map_coordinates(ndi.gaussian_filter(g, 2), ((low_v - BLO) / B).T, order=1, mode="nearest")
+                  for g in np.gradient(body_c, B)], -1)
+low_n /= np.linalg.norm(low_n, axis=1)[:, None].clip(1e-6)
+fatter = np.vstack([grad * fat(v)[:, None], low_n * fat(low_v)[:, None]])
+n_low, none = len(low_v), np.zeros((len(low_v), 3))
+f = np.vstack([f, low_f + len(v)])
+v = np.vstack([v, low_v])
+thick = np.vstack([thick, low_n * OVER_BODY])
+nose_big, nose_wide, lips = (np.vstack([q, none]) for q in (nose_big, nose_wide, lips))
+jaw_w, neck_w = np.r_[jaw_w, np.zeros(n_low)], np.r_[neck_w, np.ones(n_low)]
+clay = np.vstack([clay, np.tile(CLAY, (n_low, 1))])
+evidence = np.vstack([evidence, np.tile(GUESS, (n_low, 1))])
+shoulder_w = ramp((np.abs(v[:, 0]) - 30) / 110) * ramp((LO[2] - v[:, 2]) / 35)
+bones = {}
+for name, (fn, lo, hi) in shoulders.BONES.items():
+    lo = np.array(lo) + (.137, .211, .173)        # keep flat faces off the grid points
+    g = np.meshgrid(*(np.arange(p, q, 2.0) for p, q in zip(lo, hi, strict=True)), indexing="ij", sparse=True)
+    d = fn(g)
+    assert min(np.take(d, k, axis).min() for axis in range(3) for k in (0, -1)) > 0, f"{name} is cut off by its box"
+    bones[f"{name}/v"], bones[f"{name}/f"] = surface(d, 2.0, lo)
+log.info("shoulders: %d vertices", n_low)
 
 
 # --- ear, built around its attachment and placed by the rig --------------------------------
@@ -394,7 +467,8 @@ row = skin[:, index(ear_at)[1], index(ear_at)[2]]
 ear_at[0] = ax[0][np.flatnonzero(row < 0).max()]
 
 # distance to the skin and ears, for draping hair
-around = np.minimum(skin, ellipsoid(ear_at + [2, 0, 0], (11, 17, 32)))[::2, ::2, ::2].astype(np.float16)
+around = body_c.copy()
+around[(*inner, slice(SEAM, SEAM + len(ax[2][::2])))] = np.minimum(skin, ellipsoid(ear_at + [2, 0, 0], (11, 17, 32)))[::2, ::2, ::2]
 
 # --- check and save ------------------------------------------------------------------------
 measured = {n: [d, round(float(got[2 * i]), 1)] for i, (n, (_, d)) in enumerate(marks.items())}
@@ -408,4 +482,5 @@ for n, (d, g) in measured.items():
 np.savez(OUT / "face_data.npz", v=v, f=f, clay=clay, evidence=evidence, jaw_w=jaw_w, neck_w=neck_w, tissue_depth=thick,
          nose_size=nose_big, nose_width=nose_wide, lip_fullness=lips, ear_v=ear_v, ear_f=ear_f, ear_at=ear_at,
          ear_clay=CLAY, guess=GUESS, mouth_z=MOUTH_Z, eye=EYE, eye_r=EYE_R,
-         skin_d=around, skin_lo=LO, skin_step=2 * H)
+         skin_d=around.astype(np.float16), skin_lo=BLO, skin_step=B,
+         body_fat=fatter, shoulder_w=shoulder_w, **bones)
