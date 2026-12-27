@@ -6,7 +6,7 @@
 
 ## Alignment
 
-Each fossil is moved so its symmetry plane is x = 0. The planes are the constants `PENGHU_PLANE` and `HARBIN_PLANE`. Neither fossil is scaled ([Decision 0001](decisions/0001-combine-harbin-and-penghu-1-without-scaling.md)). Penghu 1 is cut at the midline and its better side is mirrored.
+Each fossil is moved so its symmetry plane is x = 0. The planes are the constants `PENGHU_PLANE` and `HARBIN_PLANE`. `scripts/fit_midlines.py` finds them by matching each fossil to its own mirror image: the whole cranium for Harbin, and the front of the chin for Penghu 1. Neither fossil is scaled ([Decision 0001](decisions/0001-combine-harbin-and-penghu-1-without-scaling.md)). Penghu 1 is cut at the midline and its better side is mirrored.
 
 | Check | Model | Published |
 |---|---|---|
