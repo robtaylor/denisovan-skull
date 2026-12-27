@@ -393,6 +393,9 @@ ear_at = np.array([0, 12.0, -28.0])
 row = skin[:, index(ear_at)[1], index(ear_at)[2]]
 ear_at[0] = ax[0][np.flatnonzero(row < 0).max()]
 
+# distance to the skin and ears, for draping hair
+around = np.minimum(skin, ellipsoid(ear_at + [2, 0, 0], (11, 17, 32)))[::2, ::2, ::2].astype(np.float16)
+
 # --- check and save ------------------------------------------------------------------------
 measured = {n: [d, round(float(got[2 * i]), 1)] for i, (n, (_, d)) in enumerate(marks.items())}
 report = {"nose_tip": tip.round(1).tolist(), "nose_projection_mm": round(projection, 1),
@@ -404,4 +407,5 @@ for n, (d, g) in measured.items():
 (OUT / "face_report.json").write_text(json.dumps(report, indent=1) + "\n")
 np.savez(OUT / "face_data.npz", v=v, f=f, clay=clay, evidence=evidence, jaw_w=jaw_w, neck_w=neck_w, tissue_depth=thick,
          nose_size=nose_big, nose_width=nose_wide, lip_fullness=lips, ear_v=ear_v, ear_f=ear_f, ear_at=ear_at,
-         ear_clay=CLAY, ear_evidence=GUESS, eye=EYE, eye_r=EYE_R)
+         ear_clay=CLAY, guess=GUESS, mouth_z=MOUTH_Z, eye=EYE, eye_r=EYE_R,
+         skin_d=around, skin_lo=LO, skin_step=2 * H)

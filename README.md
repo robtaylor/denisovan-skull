@@ -17,7 +17,7 @@ blender -b --python-exit-code 1 -P scripts/rig.py    # muscles, face and rig, ab
 blender -b output/denisovan_rig.blend --python-exit-code 1 -P scripts/test_rig.py
 ```
 
-Open `output/denisovan_rig.blend`, select `CONTROLS`, and use the sliders in Object Properties >
+Open `output/denisovan_rig.blend` (or `output/denisovan_short_fur.blend` for the furry version), select `CONTROLS`, and use the sliders in Object Properties >
 Custom Properties. Hover over a slider to see what it does.
 
 ## Colours

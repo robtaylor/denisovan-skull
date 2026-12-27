@@ -71,9 +71,10 @@ class Bone:
 
 
 def world_verts(e):
-    """World-space vertices of an evaluated mesh object."""
-    co = np.empty(len(e.data.vertices) * 3, np.float32)
-    e.data.vertices.foreach_get("co", co)
+    """World-space points of an evaluated mesh or hair object."""
+    points = e.data.attributes["position"].data
+    co = np.empty(len(points) * 3, np.float32)
+    points.foreach_get("vector", co)
     m = np.array(e.matrix_world)
     return co.reshape(-1, 3) @ m[:3, :3].T + m[:3, 3]
 

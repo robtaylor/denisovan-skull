@@ -17,12 +17,14 @@ from mathutils.kdtree import KDTree
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
+import hair  # noqa: E402
 import muscles as mus  # noqa: E402
 
 data = dict(np.load(ROOT / "output/rig_data.npz"))  # decompress once
 meta = json.loads(str(data["meta"]))
 FIT = meta["stretch_mm"]
 FIT_EXPR = f"a/{FIT:.6f}"
+LOOKS = {"short_fur": {"hair_pattern": 1, "fur_length_mm": 18, "beard_length_mm": 25, "hair_curl": .15}}
 TISSUE_HIGH = 1.6     # thickest skin, stored as a shape by scripts/face.py
 STRAIGHTEN_DEG = 30   # jaw opening at which the masseter "straighten" shape is exact
 
@@ -106,13 +108,19 @@ SLIDERS = {  # name: (default, min, max, description)
     "temporalis_bulk": (1, mus.LOW, mus.HIGH, "Temporalis thickness; 1 is about living-human size, the default is scaled to Harbin"),
     "masseter_bulk": (1, mus.LOW, mus.HIGH, "Masseter thickness; 1 is about living-human size, the default is scaled to Harbin"),
     "neck_muscle_bulk": (1, mus.NECK_LOW, mus.NECK_HIGH, "Thickness of all neck muscles"),
-    "skin_opacity": (1, 0, 1, "0 hides the skin, eyes and ears"),
+    "skin_opacity": (1, 0, 1, "0 hides the skin, eyes and ears; hair goes below 0.3"),
     "show_evidence": (0, 0, 1, "1 colours the skin by support: green bone and tissue data, yellow weaker, red guess"),
     "tissue_depth": (1, .7, TISSUE_HIGH, "Fat and skin thickness; 1 is the mean of living adults"),
     "nose_size": (1, .7, 1.5, "Nose size; the default is predicted from the bone"),
     "nose_width": (1, .7, 1.4, "Width across the nostrils; a guess"),
     "lip_fullness": (1, 0, 2.5, "Lip thickness; a guess"),
     "ear_size": (1, .7, 1.4, "Ear size; a guess"),
+    "show_hair": (1, 0, 1, "Below 0.5 hides all hair"),
+    "hair_pattern": (0, 0, 1, "0 is hair growth like living people, 1 is fur like other apes"),
+    "hair_length_mm": (120, 0, hair.LONGEST[hair.SCALP], "Head hair length; a guess"),
+    "beard_length_mm": (0, 0, hair.LONGEST[hair.BEARD], "Beard length, for living-human hair or fur; a guess"),
+    "fur_length_mm": (45, 5, hair.LONGEST[hair.FUR], "Fur length when hair_pattern is above 0; long fur is more like an orangutan"),
+    "hair_curl": (.3, 0, 1, "0 is straight; a guess"),
 }
 ctrl = empty("CONTROLS", (0, -170, 60), size=20)
 ctrl.empty_display_type = "SPHERE"
@@ -298,7 +306,7 @@ i = np.arange(49 * 64).reshape(49, 64)
 quads = np.stack([i[:-1], np.roll(i, -1, 1)[:-1], np.roll(i, -1, 1)[1:], i[1:]], -1).reshape(-1, 4)
 look = np.degrees(th).ravel()[:, None]
 iris = np.where(look < 11, .02, np.where(look < 28, (.22, .13, .07), (.86, .83, .79)))
-ear_clay, ear_guess = (np.tile(fd[k], (len(fd["ear_v"]), 1)) for k in ("ear_clay", "ear_evidence"))
+ear_clay, ear_guess = (np.tile(fd[k], (len(fd["ear_v"]), 1)) for k in ("ear_clay", "guess"))
 for side, sgn in SIDES:
     face_obj(f"eye_{side}", ball * fd["eye_r"], quads, iris, skull).location = Vector(fd["eye"] * [sgn, 1, 1]) - Vector(S)
     ear = face_obj(f"ear_{side}", fd["ear_v"] * [sgn, 1, 1], fd["ear_f"][:, ::sgn],
@@ -307,6 +315,8 @@ for side, sgn in SIDES:
     ear.rotation_euler = np.radians(-12), 0, np.radians(-24 * sgn)
     for i in range(3):
         drive(ear, "scale", i, "a", a="ear_size")
+
+hair.build(fd, skin, O, skull, face_col, drive)
 
 read = empty("READOUT", (0, -170, 30), size=8)
 read["skull_to_C1_bend_deg"] = 0.0
@@ -326,4 +336,13 @@ for scr in bpy.data.screens:  # open in colour, with sensible clipping for milli
             sp.shading.type, sp.clip_start, sp.clip_end = "MATERIAL", 1, 10000
             sp.region_3d.view_distance, sp.region_3d.view_location = 600, (0, 10, -50)
 bpy.ops.wm.save_as_mainfile(filepath=str(ROOT / "output/denisovan_rig.blend"), compress=True)
+for name, look in LOOKS.items():     # the same rig, opened with other slider values
+    before = {k: ctrl[k] for k in look}
+    for k, x in look.items():
+        ctrl[k] = float(x)
+    ctrl.update_tag()
+    bpy.context.view_layer.update()
+    bpy.ops.wm.save_as_mainfile(filepath=str(ROOT / f"output/denisovan_{name}.blend"), compress=True, copy=True)
+    for k, x in before.items():
+        ctrl[k] = x
 print("RIG SAVED")

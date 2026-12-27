@@ -23,6 +23,7 @@ POSES = {"default": {}, "upright": {"neck_lean_deg": 5, "neck_curve_deg": 40},
          "forward": {"neck_lean_deg": 35, "neck_curve_deg": 48},
          "jaw_open": {"jaw_open_deg": 25, "jaw_forward_mm": 5, "jaw_drop_mm": 2}}
 BULKY = {"temporalis_bulk": mus.HIGH, "masseter_bulk": mus.HIGH}
+SKIN_END_Z = -165     # the skin stops below this
 polys, bones = {}, {}
 
 
@@ -143,10 +144,37 @@ for p, kw in {**POSES, "thin": {"tissue_depth": depth_range["min"]}, "thick": {"
     skin = bone("skin")
     for m in ("cranium", "mandible", *CHEWING, *(f"{k}_{s}" for k in mus.NECK for s in "LR")):
         x = verts(m)
-        x = x[x[:, 2] > -165][::9 if len(x) < 9000 else 400]   # the skin ends below this
+        x = x[x[:, 2] > SKIN_END_Z][::9 if len(x) < 9000 else 400]
         out = np.mean([not skin.inside(q) for q in x])
         assert out <= EXPOSED.get((p, m[:-2]), 0), (p, m, out)
 print("PASS skin covers bone and muscle")
+
+
+
+def strands():
+    """Hair points in world space, and how many strands there are."""
+    h = ob["hair"].evaluated_get(bpy.context.evaluated_depsgraph_get())
+    return mus.world_verts(h), len(h.data.curves)
+
+
+BEARDED = {"beard_length_mm": 60, "hair_curl": 0}
+HAIR = {"living": {}, "ape": {"hair_pattern": 1, "fur_length_mm": 18}, "bearded": BEARDED,
+        "bearded, jaw open": {**BEARDED, "jaw_open_deg": 20}, "none": {"show_hair": 0}}
+seen = {}
+for p, kw in HAIR.items():
+    setp(**kw)
+    seen[p] = x, count = strands()
+    if p in ("living", "ape", "bearded"):
+        skin = bone("skin")      # roots lie on the skin, so only count points that are clearly below it
+        sunk = np.mean([skin.inside(q) and skin.tree.find_nearest(q)[3] > .5 for q in x[x[:, 2] > SKIN_END_Z][::60]])
+        print(f"  {p}: {count} strands, {sunk:.1%} of points under the skin")
+        assert sunk < .01, (p, sunk)
+assert seen["none"][1] == 0 and seen["living"][1] > 8000
+assert seen["bearded"][1] > seen["living"][1]
+assert (seen["ape"][0][:, 2] < -100).sum() > 1000, "no fur on the neck"
+low, high = (seen[k][0] for k in ("bearded", "bearded, jaw open"))
+assert low.shape == high.shape and np.linalg.norm(high - low, axis=1).max() > 15, "the beard doesn't follow the jaw"
+print("PASS hair grows, stays out of the skin and follows the jaw")
 
 if "--" in sys.argv:
     out = Path(sys.argv[sys.argv.index("--") + 1])

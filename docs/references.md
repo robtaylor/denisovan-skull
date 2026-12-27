@@ -30,3 +30,10 @@ What each source was used for. "Read" means the paper or its tables were read; "
 - Hona T. W. P. T. & Stephan C. N. 2023. Global facial soft tissue thicknesses for craniofacial identification (2023). *Int. J. Legal Med.* [doi:10.1007/s00414-023-03087-x](https://doi.org/10.1007/s00414-023-03087-x). Tissue depths at 25 landmarks, table 3. Read.
 - Rynn et al. 2010 nose equations, as tested and revised by Bulut et al. 2019, *Legal Medicine*, [LJMU copy](https://researchonline.ljmu.ac.uk/id/eprint/11113/). The nose tip uses the "Rynn's method" rows of table 5. Read.
 - Campbell R. M. et al. 2021. *PLOS ONE* 16, e0245760. [doi:10.1371/journal.pone.0245760](https://doi.org/10.1371/journal.pone.0245760). Argues that modern human mean depths don't transfer well to extinct hominins. Abstract.
+
+## Hair
+
+- Winter H. et al. 2001. Human type I hair keratin pseudogene phihHaA has functional orthologs in the chimpanzee and gorilla. *Human Genetics* 108, 37-42. [doi:10.1007/s004390000439](https://doi.org/10.1007/s004390000439). Abstract.
+- Denisova 3 genotypes at chr17:39564487 (hg19), from the [Max Planck Institute release](http://ftp.eva.mpg.de/neandertal/Vindija/VCF/Denisova/). Read directly by `scripts/check_hair_gene.py`, against Ensembl chimpanzee and gorilla alignments: 27 of 27 reads carry the human stop.
+- Meyer M. et al. 2012. A high-coverage genome sequence from an archaic Denisovan individual. *Science* 338, 222-226. [doi:10.1126/science.1224344](https://doi.org/10.1126/science.1224344). Hair, skin and eye colour variants in the main text. Read.
+- Bare face and ears in chimpanzees, and beards in male orangutans: Wikipedia, [Chimpanzee](https://en.wikipedia.org/wiki/Chimpanzee) and [Orangutan](https://en.wikipedia.org/wiki/Orangutan). General guidance only.

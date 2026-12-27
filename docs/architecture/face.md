@@ -35,7 +35,7 @@ The skin follows the jaw and the chest point by weights, taken from the nearest 
 
 ## Implementation status
 
-Complete for a neutral face. No hair, expression or skin detail.
+Complete for a neutral face. No expression or skin detail. Hair has [its own doc](hair.md).
 
 ## Decisions behind this
 
