@@ -1,10 +1,10 @@
 # Plan — Script the path from downloads to source meshes
 
-**Status:** Active (2026-12-27). Step 1 is done.
+**Status:** Implemented (2026-12-27).
 
 ## Why
 
-`scripts/build.py` covers everything from the two STL files onward. Some of the steps before that are still manual or were done once by hand.
+`scripts/build.py` covers everything from the two STL files onward. The steps before that were manual or done once by hand when this plan was written.
 
 | Step | State |
 |---|---|
@@ -17,11 +17,11 @@
 ## Work
 
 1. **`scripts/fetch_sources.py`.** Done 2026-12-27. The download itself stays manual.
-2. **Check the midlines in the build.** Have `build.py` or a test compare `PENGHU_PLANE` and `HARBIN_PLANE` with a fresh fit.
-3. **List the hand-read landmarks.** Say in `docs/architecture/skull.md` which constants were read by eye, and script the ones with a clear definition, such as the deepest point of the jaw socket.
+2. **Check the midlines in the build.** Done 2026-12-27: `scripts/fit_midlines.py` holds the planes and checks them. Have `build.py` or a test compare `PENGHU_PLANE` and `HARBIN_PLANE` with a fresh fit.
+3. **List the hand-read landmarks.** Done 2026-12-27: `build.py` also checks the jaw socket. Say in `docs/architecture/skull.md` which constants were read by eye, and script the ones with a clear definition, such as the deepest point of the jaw socket.
 
 ## Exit criteria
 
 - Two downloaded zips and one documented sequence of commands give the same `output/` meshes.
 - `docs/architecture/skull.md` separates fitted constants from hand-read ones.
-- Nothing derived from the scans is committed ([Decision 0005](../architecture/decisions/0005-keep-scans-and-derived-meshes-out-of-the-repo.md)).
+- Nothing derived from the scans is committed ([Decision 0005](../../architecture/decisions/0005-keep-scans-and-derived-meshes-out-of-the-repo.md)).

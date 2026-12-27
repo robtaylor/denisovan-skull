@@ -20,6 +20,7 @@ from scipy.spatial import ConvexHull, Delaunay, cKDTree
 from skimage.measure import marching_cubes
 
 import shoulders
+from colours import SUPPORT
 
 logging.basicConfig(level=logging.INFO, format="%(relativeCreated)6d ms  %(message)s")
 log = logging.getLogger("face")
@@ -387,7 +388,7 @@ nose_w, on_lip, grad = nose_w[take], on_lip[take], grad[take]
 jaw_w[len(v) - len(dup):] = .5 - .5 * np.sign(below_line[dup]) * part[dup]
 
 # --- colours: skin without melanin, and a map of how well each area is supported -------------------
-SUPPORTED, PARTLY, GUESS = np.array([(96, 150, 110), (214, 178, 92), (196, 92, 84)]) / 255
+SUPPORTED, PARTLY, GUESS = np.array([SUPPORT[k] for k in ("supported", "partly", "guess")]) / 255
 lids = ramp((20 - np.linalg.norm(np.c_[np.abs(v[:, 0]), v[:, 1:]] - EYE, axis=1)) / 4)
 cheek = ramp((cKDTree(np.vstack([marks[k][0] * [s, 1, 1] for k in ("sM2", "iM2", "mr") for s in (1, -1)])).query(v)[0] - 45) / -15)
 throat = ramp((-105 - v[:, 2]) / 25) * ramp((near_jaw[take] - 12) / 15)

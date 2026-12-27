@@ -17,6 +17,8 @@ from scipy.interpolate import RBFInterpolator
 from scipy.optimize import brentq
 from scipy.spatial import cKDTree
 
+from colours import PROVENANCE as COLOURS
+from fit_midlines import HARBIN_PLANE, PENGHU_PLANE, load, plane_normal
 from neck import PIVOTS, vertebrae
 
 logging.basicConfig(level=logging.INFO, format="%(relativeCreated)6d ms  %(message)s")
@@ -24,11 +26,9 @@ log = logging.getLogger("build")
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "output"
 
-# --- fitted / observed parameters -------------------------------------------------
-# Midsagittal planes: (yaw deg, roll deg, offset mm), from surface self-symmetry.
-PENGHU_PLANE = (-3.5, -5.5, 26.6)
-HARBIN_PLANE = (0.01, 1.66, 1.13)
-FOSSA_ROOF = np.array([60.0, -8.0, -34.4])  # deepest point of Harbin mandibular fossa
+# --- observed parameters ----------------------------------------------------------
+FOSSA_ROOF = np.array([60.0, -8.0, -34.4])  # deepest point of Harbin mandibular fossa, read by eye
+FOSSA_TOLERANCE = .5     # mm; judgement
 JOINT_SPACE = 2.0        # assumed soft-tissue gap in the jaw joint
 OPENING_DEG = 1.5        # pitch that levels Penghu's tooth row with Harbin's
 RAMUS_AXIS = np.array([0.0, 0.30, 1.0])  # Penghu's own backward ramus lean
@@ -38,28 +38,15 @@ CONDYLE_TARGET = np.array([0, FOSSA_ROOF[1], FOSSA_ROOF[2] - JOINT_SPACE])
 HINGE_BELOW_CONDYLE = 7.0  # jaw rotation axis, below the condyle top
 BITE_GAP = 0.15          # clearance left between the opposing M2s
 
-COLOURS = {  # provenance -> RGB
-    "original": (222, 208, 180),
-    "mirrored": (150, 185, 205),
-    "stretched": (226, 160, 84),
-    "invented": (205, 105, 105),
-}
-
 
 def plane_frame(yaw, roll, off):
-    y, r = np.radians([yaw, roll])
-    n = np.array([np.cos(r) * np.cos(y), np.cos(r) * np.sin(y), np.sin(r)])
+    n = plane_normal(*np.radians([yaw, roll]))
     z = np.array([0, 0, 1.0]) - n * n[2]
     z /= np.linalg.norm(z)
     m = np.eye(4)
     m[:3, :3] = [n, np.cross(z, n), z]
     m[0, 3] = -off
     return m
-
-
-def centred(mesh):
-    mesh.apply_translation(-mesh.bounds.mean(0))
-    return mesh
 
 
 def loft(rings):
@@ -132,9 +119,8 @@ def paint(mesh, labels):
 # --- mandible -----------------------------------------------------------------------
 def penghu_half():
     """Penghu 1 right side cut at its own midsagittal plane."""
-    p = trimesh.load(ROOT / "sources/penghu1_mandible.stl")
-    p.apply_transform(np.diag([-1, -1, 1, 1.0]))
-    centred(p).apply_transform(plane_frame(*PENGHU_PLANE))
+    p = load("penghu1_mandible.stl")
+    p.apply_transform(plane_frame(*PENGHU_PLANE))
     keep = trimesh.creation.box(bounds=[[-100, -100, -100], [0.01, 100, 100]])  # overlap to fuse
     half = trimesh.boolean.intersection([p, keep], engine="manifold")
     assert half.is_watertight
@@ -178,6 +164,17 @@ def pose(points, stretch, w):
     return (q - [0, c[1], c[2]]) @ OPENING_ROT.T + CONDYLE_TARGET
 
 
+def fossa_roof(cranium):
+    """Highest point of the bone that faces down into the jaw socket, averaged over both sides."""
+    p = cranium.vertices[cranium.vertex_normals[:, 2] < -.7]
+    tops = []
+    for side in (1, -1):
+        q = p * [side, 1, 1]
+        q = q[(np.abs(q - FOSSA_ROOF) < [8, 8, 9]).all(1)]
+        tops.append(q[q[:, 2].argmax()])
+    return np.mean(tops, 0)
+
+
 def bite_gap(upper, lower):
     """Smallest vertical gap between upper tooth underside and lower tooth tops."""
     t = cKDTree(lower[:, :2])
@@ -186,8 +183,11 @@ def bite_gap(upper, lower):
     return (upper[ok, 2] - lower[i[ok], 2].max(1)).min()
 
 
-harbin = centred(trimesh.load(ROOT / "sources/harbin_cranium.stl"))
+harbin = load("harbin_cranium.stl")
 harbin.apply_transform(plane_frame(*HARBIN_PLANE))
+measured = fossa_roof(harbin)
+log.info("jaw socket roof: measured %s, used %s", measured.round(1), FOSSA_ROOF)
+assert np.abs(measured - FOSSA_ROOF).max() < FOSSA_TOLERANCE, measured
 
 half = penghu_half()
 v = half.vertices
