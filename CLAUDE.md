@@ -8,6 +8,7 @@ A composite Denisovan skull, neck and soft tissue, built by scripts.
 - Always pass `--python-exit-code 1` before `-P`. Without it Blender hides script failures.
 - Never commit scans, or meshes and renders made from them ([Decision 0005](docs/architecture/decisions/0005-keep-scans-and-derived-meshes-out-of-the-repo.md)).
 - Every published number needs an entry in `docs/references.md`. Say which numbers are judgement.
+- Call the Harbin cranium *Homo longi*, not Denisovan, and say why it's used ([Decision 0014](docs/architecture/decisions/0014-call-the-harbin-cranium-homo-longi.md)).
 - Invented anatomy must stay visibly different from fossil surface.
 - `scripts/muscles.py` runs inside Blender's Python (numpy and mathutils only); `build.py` runs under uv.
 - Units are mm. x = 0 is the midline and +x the individual's left, -y is the front, +z is up.

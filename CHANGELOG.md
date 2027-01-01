@@ -8,7 +8,7 @@
 
 ### Added
 
-- Composite skull: Harbin cranium with a mirrored, refitted Penghu 1 mandible.
+- Composite skull: Harbin (*Homo longi*) cranium with a mirrored, refitted Penghu 1 mandible.
 - Schematic C1-C7 neck with Neanderthal-like proportions, leaning forward 35 degrees by default.
 - Chewing and neck muscles, with chewing muscles scaled to Harbin's face width.
 - Face with tissue depths from living adults, an evidence map, and sliders for the guessed parts.

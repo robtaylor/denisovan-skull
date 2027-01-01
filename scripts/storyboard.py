@@ -27,8 +27,8 @@ class Chapter(NamedTuple):
 LEFT = {"turn": 90, "tilt": 0}
 CREDITS = [         # the last page: what was used, and whose it is. docs/references.md has the full list
     ("Code, how to build it, and every reference", "github.com/robtaylor/denisovan-skull  (references: docs/references.md)"),
-    ("Harbin cranium", "Scan by nicamarvin2005 on Sketchfab, from the videos in Ni et al. 2021. Labelled CC BY, but its rights are unclear. "
-     "Identified as Denisovan in Fu et al. 2025, in Science and in Cell"),
+    ("Harbin cranium (Homo longi)", "Named in Ji et al. 2021. Scan by nicamarvin2005 on Sketchfab, from the videos in Ni et al. 2021. Labelled CC BY, but its rights are unclear. "
+     "Linked to Denisovans in Fu et al. 2025, in Science and in Cell"),
     ("Penghu 1 jaw", "Scan by paleoGlasnost on Sketchfab. Labelled CC BY, but its rights are unclear. "
      "Described in Chang et al. 2015, identified as Denisovan in Tsutaya et al. 2025"),
     ("Face", "Tissue depths: Hona & Stephan 2023. Nose: Rynn et al. 2010, Bulut et al. 2019. Skin colour: Jacques 1998"),
@@ -40,10 +40,10 @@ CREDITS = [         # the last page: what was used, and whose it is. docs/refere
 NARRATOR = "Narration", "An AI-generated voice: George, from ElevenLabs (elevenlabs.io)"
 
 CHAPTERS = [
-    Chapter("One guess at a Denisovan", "The Harbin skull from China and the Penghu 1 jaw from Taiwan, joined. "
-            "The rest is modelled. Much of it is guesswork, but guided by the best data we could find.",
-            "This is one guess at a Denisovan. The skull joins two fossils: a cranium from Harbin, in China, and "
-            "a jaw found off Taiwan. The rest is modelled. Much of it is guesswork, but guided by the best data we could find.",
+    Chapter("One guess at a Denisovan", "The skull is Homo longi, from Harbin in China. Proteins and DNA link it to Denisovans. "
+            "The Penghu 1 jaw is from Taiwan. The rest is modelled. Much of it is guesswork, but guided by the best data we could find.",
+            "This is one guess at a Denisovan. The skull joins two fossils. The cranium, from Harbin in China, is Homo longi, "
+            "a species that proteins and DNA link to Denisovans. The jaw was found off Taiwan. The rest is modelled. Much of it is guesswork, but guided by the best data we could find.",
             [Step(1.5), Step(5, {"turn": -30})]),
     Chapter("What is really fossil?", "Two people, one skull. The missing half of the jaw is a mirror image, "
             "and all the muscles and the neck are invented.",

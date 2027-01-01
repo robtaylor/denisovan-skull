@@ -51,6 +51,7 @@ Write all three in the same present tense and a reader can't tell *why we did it
 | [0011](0011-keep-body-fat-at-the-living-average-with-a-slider.md) | Keep body fat at the living average with a slider | Accepted (2026-12-27) |
 | [0012](0012-colour-the-skin-by-melanin-and-default-to-dark.md) | Colour the skin by melanin and default to dark | Accepted (2026-12-27) |
 | [0013](0013-license-the-code-under-mit.md) | License the code under MIT | Accepted (2026-12-27) |
+| [0014](0014-call-the-harbin-cranium-homo-longi.md) | Call the Harbin cranium Homo longi | Accepted (2027-01-01) |
 
 
 ## Adding a new decision

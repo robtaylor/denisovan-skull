@@ -4,6 +4,10 @@
 
 `scripts/fetch_sources.py` unpacks the two downloads into `sources/`, where each scan is recognised by its checksum. `scripts/build.py` turns the two scans into one jointed skull. It writes meshes, `fit_report.json` and `rig_data.npz` to `output/`.
 
+## What the fossils are called
+
+The cranium is *Homo longi*, the species named from it. The model uses it because it's nearly complete and because proteins and DNA link it to Denisovans. Researchers disagree on whether Harbin is a Denisovan or Denisovans are part of *Homo longi* ([Decision 0014](decisions/0014-call-the-harbin-cranium-homo-longi.md)). Penghu 1 was identified as Denisovan from its proteins. The sources are in [the references](../references.md#fossils).
+
 ## Alignment
 
 Each fossil is moved so its symmetry plane is x = 0. The planes are the constants `PENGHU_PLANE` and `HARBIN_PLANE` in `scripts/fit_midlines.py`. Run on its own, that script fits them again and fails if either is further out than `TOLERANCE`. It works by matching each fossil to its own mirror image: the whole cranium for Harbin, and the front of the chin for Penghu 1. Neither fossil is scaled ([Decision 0001](decisions/0001-combine-harbin-and-penghu-1-without-scaling.md)). Penghu 1 is cut at the midline and its better side is mirrored.
@@ -55,3 +59,4 @@ Complete.
 - [Decision 0002](decisions/0002-lengthen-the-ramus-to-make-the-bite-fit.md)
 - [Decision 0005](decisions/0005-keep-scans-and-derived-meshes-out-of-the-repo.md)
 - [Decision 0013](decisions/0013-license-the-code-under-mit.md)
+- [Decision 0014](decisions/0014-call-the-harbin-cranium-homo-longi.md)

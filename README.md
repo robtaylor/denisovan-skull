@@ -4,6 +4,10 @@ A 3D model of what a Denisovan's head may have looked like, which you can pose a
 a free 3D program. The skull joins two fossils: the Harbin ("Dragon Man") cranium from China and the Penghu 1 jaw
 from Taiwan. The neck, muscles, face, hair and shoulders are added by scripts.
 
+The Harbin cranium has its own species name, *Homo longi*. It's used here because it's nearly complete, and because
+ancient proteins and DNA link it to Denisovans. Researchers disagree on the names: some call Harbin a Denisovan, and
+others count Denisovans as part of *Homo longi*. The papers are in [the references](docs/references.md#fossils).
+
 It combines two individuals and fills the gaps with stated guesses, so it isn't a reconstruction of one person.
 You don't need to know Blender or programming to use it.
 
